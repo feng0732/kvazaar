@@ -5,6 +5,7 @@ TESTS = $(check_PROGRAMS) \
     test_interlace.sh \
     test_intra.sh \
     test_invalid_input.sh \
+    test_level.sh \
     test_lookahead.sh \
     test_mv_constraint.sh \
     test_owf_wpp_tiles.sh \
@@ -25,6 +26,7 @@ EXTRA_DIST = \
     test_interlace.sh \
     test_intra.sh \
     test_invalid_input.sh \
+    test_level.sh \
     test_lookahead.sh \
     test_mv_constraint.sh \
     test_owf_wpp_tiles.sh \
@@ -49,6 +51,7 @@ kvazaar_tests_SOURCES = \
 	intra_pred_tests.c \
 	intra_sad_tests.c \
 	ipol_tests.c \
+	level_tests.c \
 	mv_cand_tests.c \
 	sad_tests.c \
 	sad_tests.h \

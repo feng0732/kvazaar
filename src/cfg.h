@@ -53,5 +53,15 @@ int kvz_config_select_level(const kvz_config *cfg,
                             uint32_t pic_width, uint32_t pic_height,
                             uint64_t rate_num, uint64_t rate_denom,
                             uint8_t *level, uint32_t *max_bitrate);
+/**
+ * \brief Number of decoded picture buffers required by the configured GOP.
+ *
+ * The value is the maximum of the reference pictures used by any GOP
+ * picture plus the current picture, the adaptive-GOP anchor buffers and the
+ * output reordering delay. It matches the max_dec_pic_buffering value
+ * signalled in the VPS/SPS and is used by level selection to make sure the
+ * chosen level can hold the GOP reference structure.
+ */
+int kvz_config_required_dpb_pics(const kvz_config *cfg);
 
 #endif

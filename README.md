@@ -203,9 +203,11 @@ Video structure:
                                an error if level limits are exceeded. [auto]
                                    - 1, 2, 2.1, 3, 3.1, 4, 4.1, 5, 5.1, 5.2, 6,
                                      6.1, 6.2
-                               By default, the lowest level whose limits hold
-                               for the picture size, frame rate, tiles and,
-                               with rate control, bitrate is used.
+                               In auto mode the lowest level whose limits hold
+                               for the picture size, frame rate, tiles, average
+                               and VBV peak bitrate, VBV buffer size and the GOP
+                               reference/decoded-picture-buffer need is used;
+                               encoding fails if no level up to 6.2 fits.
       --force-level <number> : Same as --level but warnings instead of errors.
       --high-tier            : Use high tier bitrate limits instead of the
                                main tier limits during encoding.

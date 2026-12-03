@@ -38,6 +38,7 @@
 
 #include "bitstream.h"
 #include "cabac.h"
+#include "cfg.h"
 #include "checkpoint.h"
 #include "cu.h"
 #include "encoder.h"
@@ -145,24 +146,10 @@ static void encoder_state_write_bitstream_PTL(bitstream_t *stream,
   // end PTL
 }
 
-static uint8_t max_required_dpb_size(const encoder_control_t * const encoder)
-{
-  int max_buffer = 1;
-  for (int g = 0; g < encoder->cfg.gop_len; ++g) {
-    int neg_refs = encoder->cfg.gop[g].ref_neg_count;
-    int pos_refs = encoder->cfg.gop[g].ref_pos_count;
-    if (neg_refs + pos_refs + 1 > max_buffer) max_buffer = neg_refs + pos_refs + 1;
-  }
-
-  if (encoder->cfg.gop_len == 0) max_buffer = encoder->cfg.ref_frames + 1;
-
-  if (encoder->cfg.adaptive_gop) {
-    // The pictures at the ends of the enclosing intervals and the current one.
-    max_buffer = MAX(max_buffer, (int)kvz_math_floor_log2(encoder->agop_max_len) + 2);
-  }
-
-  return max_buffer;
-}
+// The number of decoded picture buffers is computed by
+// kvz_config_required_dpb_pics() (cfg.c), which is also used by automatic
+// level selection so that the signalled DPB requirement and the selected
+// level always agree.
 
 static uint8_t max_num_reorder_pics(const encoder_control_t * const encoder)
 {
@@ -194,9 +181,8 @@ static void encoder_state_write_bitstream_vid_parameter_set(bitstream_t* stream,
 
   WRITE_U(stream, 0, 1, "vps_sub_layer_ordering_info_present_flag");
 
-  int max_buffer  = max_required_dpb_size(encoder);
   int max_reorder = max_num_reorder_pics(encoder);
-  if (max_buffer - 1 < max_reorder) max_buffer = max_reorder + 1;
+  int max_buffer  = kvz_config_required_dpb_pics(&encoder->cfg);
   WRITE_UE(stream, max_buffer - 1, "vps_max_dec_pic_buffering_minus1");
   WRITE_UE(stream, max_reorder, "vps_max_num_reorder_pics");
 
@@ -510,9 +496,8 @@ static void encoder_state_write_bitstream_seq_parameter_set(bitstream_t* stream,
   WRITE_U(stream, 0, 1, "sps_sub_layer_ordering_info_present_flag");
 
   //for each layer
-  int max_buffer  = max_required_dpb_size(encoder);
+  int max_buffer  = kvz_config_required_dpb_pics(&encoder->cfg);
   int max_reorder = max_num_reorder_pics(encoder);
-  if (max_buffer - 1 < max_reorder) max_buffer = max_reorder + 1;
   WRITE_UE(stream, max_buffer - 1, "sps_max_dec_pic_buffering_minus1");
   WRITE_UE(stream, max_reorder, "sps_max_num_reorder_pics");
 

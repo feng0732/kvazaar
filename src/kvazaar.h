@@ -418,9 +418,13 @@ typedef struct kvz_config
   /**
    * \brief The HEVC level times 10 (e.g. 41 for level 4.1).
    *
-   * 0 (the default) selects the lowest level whose limits hold for the
-   * picture size, frame rate, tiles and, with rate control, the target
-   * bitrate. Level 6.2 is used with a warning if no level fits.
+   * 0 (the default) selects the lowest level whose limits hold for the coded
+   * picture size, luma sample rate, tile counts, the average target bitrate and
+   * the VBV peak rate and buffer size, and the decoded picture buffer required
+   * by the GOP reference structure. If no level up to 6.2 can accommodate the
+   * configuration, encoder opening fails and the unsupported settings are
+   * reported. An explicit level is checked against the same limits; with
+   * force_level set, violations are warnings instead of errors.
    */
   uint8_t level;
   /** \brief Whether we ignore and just warn from all of the errors about the output not conforming to the level's requirements. */

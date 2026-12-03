@@ -57,6 +57,7 @@ extern SUITE(coeff_sum_tests);
 extern SUITE(simd_quant_tests);
 extern SUITE(mv_cand_tests);
 extern SUITE(inter_recon_bipred_tests);
+extern SUITE(level_tests);
 
 int main(int argc, char **argv)
 {
@@ -92,6 +93,7 @@ int main(int argc, char **argv)
   RUN_SUITE(simd_ipol_tests);
 
   RUN_SUITE(mv_cand_tests);
+  RUN_SUITE(level_tests);
 
   // Doesn't work in git
   //RUN_SUITE(inter_recon_bipred_tests);

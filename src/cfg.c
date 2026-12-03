@@ -36,6 +36,7 @@
 #endif
 #include "cfg.h"
 #include "gop.h"
+#include "kvz_math.h"
 
 #include <limits.h>
 #include <stdio.h>
@@ -2006,50 +2007,279 @@ int kvz_config_validate(const kvz_config *const cfg)
   return !error;
 }
 
-// HEVC level limits (Tables A.8 and A.9): level * 10, max luma sample rate,
-// max luma picture size, main tier max bitrate (kbit/s), max tile rows and
-// max tile columns.
-static const struct {
-  uint8_t level;
+// HEVC level limits (ITU-T H.265 Tables A.4 and A.5 in the 2015 edition,
+// Tables A.8 and A.9 in the 2013 edition): level * 10, maximum luma sample
+// rate, maximum luma picture size, main tier maximum bitrate and CPB size in
+// units of 1000 bits/s and 1000 bits (the Main/Main 10 CpbVclFactor), and
+// maximum tile rows and columns.
+typedef struct {
+  uint8_t  level;
   uint32_t lsr;
   uint32_t lps;
-  uint32_t main_bitrate;
-  uint8_t max_tile_rows;
-  uint8_t max_tile_cols;
-} LEVEL_CONSTRAINTS[13] = {
-  { 10, 552960, 36864, 128, 1, 1 }, // 1
+  uint32_t main_bitrate_kbps;
+  uint32_t main_cpb_kbits;
+  uint8_t  max_tile_rows;
+  uint8_t  max_tile_cols;
+} kvz_level_constraints_t;
 
-  { 20, 3686400, 122880, 1500, 1, 1 }, // 2
-  { 21, 7372800, 245760, 3000, 1, 1 }, // 2.1
+static const kvz_level_constraints_t LEVEL_CONSTRAINTS[13] = {
+  { 10,  552960,    36864,    128,    350,   1,  1  }, // 1
+  { 20,  3686400,   122880,   1500,   1500,  1,  1  }, // 2
+  { 21,  7372800,   245760,   3000,   3000,  1,  1  }, // 2.1
 
-  { 30, 16588800, 552960, 6000, 2, 2 },  // 3
-  { 31, 33177600, 983040, 10000, 3, 3 }, // 3.1
+  { 30,  16588800,  552960,   6000,   6000,  2,  2  }, // 3
+  { 31,  33177600,  983040,   10000,  10000, 3,  3  }, // 3.1
 
-  { 40, 66846720, 2228224, 12000, 5, 5 },  // 4
-  { 41, 133693440, 2228224, 20000, 5, 5 }, // 4.1
+  { 40,  66846720,  2228224,  12000,  12000, 5,  5  }, // 4
+  { 41,  133693440, 2228224,  20000,  20000, 5,  5  }, // 4.1
 
-  { 50, 267386880, 8912896, 25000, 11, 10 },  // 5
-  { 51, 534773760, 8912896, 40000, 11, 10 },  // 5.1
-  { 52, 1069547520, 8912896, 60000, 11, 10 }, // 5.2
+  { 50,  267386880, 8912896,  25000,  25000,  11, 10 }, // 5
+  { 51,  534773760, 8912896,  40000,  40000,  11, 10 }, // 5.1
+  { 52,  1069547520,8912896,  60000,  60000,  11, 10 }, // 5.2
 
-  { 60, 1069547520, 35651584, 60000, 22, 20 },  // 6
-  { 61, 2139095040, 35651584, 120000, 22, 20 }, // 6.1
-  { 62, 4278190080, 35651584, 240000, 22, 20 }, // 6.2
+  { 60,  1069547520,35651584, 60000,  60000,  22, 20 }, // 6
+  { 61,  2139095040,35651584, 120000, 120000, 22, 20 }, // 6.1
+  { 62,  4278190080,35651584, 240000, 240000, 22, 20 }, // 6.2
 };
 
-// bit rates for the high-tiers of the levels from 4 to 6.2
-static const uint32_t HIGH_TIER_BITRATES[8] = {
+// High tier maximum bitrate (kbit/s) and CPB size (kbit) for levels 4 to
+// 6.2; the two table values are identical. Indexed by the
+// LEVEL_CONSTRAINTS index minus 5.
+static const uint32_t HIGH_TIER_LIMITS[8] = {
   30000, 50000, 100000, 160000, 240000, 240000, 480000, 800000
 };
+
+// HEVC A.4.1 constraint d) (equation A-2): maxDpbPicBuf is 6 for the
+// general tier and level limits and the derived DPB picture count is capped
+// at 16.
+#define KVZ_LEVEL_MAX_DPB_PIC_BUF 6
+#define KVZ_LEVEL_MAX_DPB_PICS    16
+
+/**
+ * \brief Maximum number of decoded picture buffers allowed at a level.
+ *
+ * Implements the MaxDpbSize derivation of HEVC A.4.1 equation (A-2) from
+ * the level MaxLumaPs and the coded picture size PicSizeInSamplesY.
+ */
+static int level_max_dpb_pics(uint32_t max_luma_ps, uint64_t pic_samples)
+{
+  const uint64_t lps = max_luma_ps;
+  if (pic_samples <= (lps >> 2)) {
+    return MIN(4 * KVZ_LEVEL_MAX_DPB_PIC_BUF, KVZ_LEVEL_MAX_DPB_PICS);
+  } else if (pic_samples <= (lps >> 1)) {
+    return MIN(2 * KVZ_LEVEL_MAX_DPB_PIC_BUF, KVZ_LEVEL_MAX_DPB_PICS);
+  } else if (pic_samples <= ((3 * lps) >> 2)) {
+    return MIN((4 * KVZ_LEVEL_MAX_DPB_PIC_BUF) / 3, KVZ_LEVEL_MAX_DPB_PICS);
+  }
+  return KVZ_LEVEL_MAX_DPB_PIC_BUF;
+}
+
+int kvz_config_required_dpb_pics(const kvz_config *cfg)
+{
+  // Largest number of pictures the GOP references at once plus the picture
+  // currently being decoded (one DPB storage buffer).
+  int max_buffer = 1;
+  for (int g = 0; g < cfg->gop_len; ++g) {
+    const int ref_pics = cfg->gop[g].ref_neg_count + cfg->gop[g].ref_pos_count + 1;
+    max_buffer = MAX(max_buffer, ref_pics);
+  }
+
+  // All-intra coding still keeps the configured reference frames available.
+  if (cfg->gop_len == 0) {
+    max_buffer = MAX(max_buffer, cfg->ref_frames + 1);
+  }
+
+  int agop_max_len = cfg->gop_len;
+  if (cfg->adaptive_gop) {
+    // Mini-GOPs can be up to twice the length of the GOP table.
+    agop_max_len = MIN(KVZ_MAX_GOP_LENGTH, 2 * cfg->gop_len);
+    // Anchor and middle pictures are referenced over longer distances.
+    max_buffer = MAX(max_buffer,
+                     (int)kvz_math_floor_log2((unsigned)agop_max_len) + 2);
+  }
+
+  // Pictures kept for output reordering also occupy DPB buffers. This matches
+  // the max_num_reorder_pics adjustment done when writing VPS/SPS.
+  int max_reorder;
+  if (cfg->adaptive_gop && agop_max_len > cfg->gop_len) {
+    max_reorder = (int)kvz_math_floor_log2((unsigned)agop_max_len);
+  } else {
+    max_reorder = cfg->gop_lowdelay ? 0 : MAX(cfg->gop_len - 1, 0);
+  }
+  if (max_buffer - 1 < max_reorder) {
+    max_buffer = max_reorder + 1;
+  }
+
+  return max_buffer;
+}
+
+// Constraints whose failure prevents a level from being selected.
+enum kvz_level_limit_flags {
+  KVZ_LEVEL_LIMIT_DIMENSION    = 1u << 0, // picture side > sqrt(8*MaxLumaPs)
+  KVZ_LEVEL_LIMIT_LUMA_SIZE    = 1u << 1, // PicSizeInSamplesY > MaxLumaPs
+  KVZ_LEVEL_LIMIT_SAMPLE_RATE  = 1u << 2, // luma sample rate > MaxLumaSr
+  KVZ_LEVEL_LIMIT_TILES        = 1u << 3,
+  KVZ_LEVEL_LIMIT_BITRATE      = 1u << 4, // average target or VBV peak rate
+  KVZ_LEVEL_LIMIT_CPB          = 1u << 5, // VBV buffer size > MaxCPB
+  KVZ_LEVEL_LIMIT_DPB          = 1u << 6  // GOP DPB need > MaxDpbSize
+};
+
+typedef struct {
+  uint64_t max_bitrate_bps;
+  uint64_t max_cpb_bits;
+  int      max_dpb_pics;
+} level_limits_t;
+
+static level_limits_t level_get_limits(const kvz_config *cfg, int idx,
+                                      uint64_t pic_samples)
+{
+  const kvz_level_constraints_t *lvl = &LEVEL_CONSTRAINTS[idx];
+  const uint32_t bitrate_factor = cfg->high_tier
+    ? HIGH_TIER_LIMITS[idx - 5] : lvl->main_bitrate_kbps;
+  const uint32_t cpb_factor = cfg->high_tier
+    ? HIGH_TIER_LIMITS[idx - 5] : lvl->main_cpb_kbits;
+
+  level_limits_t limits;
+  limits.max_bitrate_bps = 1000ULL * bitrate_factor;
+  limits.max_cpb_bits = 1000ULL * cpb_factor;
+  limits.max_dpb_pics = level_max_dpb_pics(lvl->lps, pic_samples);
+  return limits;
+}
+
+// Check every HEVC level limit that depends on the configuration. Returns a
+// bitmask of KVZ_LEVEL_LIMIT_* flags for the violated constraints; 0 means
+// the level fits.
+static unsigned level_check_constraints(const kvz_config *cfg, int idx,
+                                       uint32_t pic_width, uint32_t pic_height,
+                                       uint64_t rate_num, uint64_t rate_denom,
+                                       int dpb_pics,
+                                       level_limits_t *limits_out)
+{
+  const kvz_level_constraints_t *lvl = &LEVEL_CONSTRAINTS[idx];
+  const uint64_t samples = (uint64_t)pic_width * pic_height;
+  const level_limits_t limits = level_get_limits(cfg, idx, samples);
+  if (limits_out) *limits_out = limits;
+
+  unsigned failures = 0;
+  const uint64_t max_dim_squared = 8ULL * lvl->lps;
+
+  if ((uint64_t)pic_width * pic_width > max_dim_squared ||
+      (uint64_t)pic_height * pic_height > max_dim_squared) {
+    failures |= KVZ_LEVEL_LIMIT_DIMENSION;
+  }
+  if (samples > lvl->lps) {
+    failures |= KVZ_LEVEL_LIMIT_LUMA_SIZE;
+  }
+  if (samples * rate_num > (uint64_t)lvl->lsr * rate_denom) {
+    failures |= KVZ_LEVEL_LIMIT_SAMPLE_RATE;
+  }
+  if (cfg->tiles_width_count > lvl->max_tile_cols ||
+      cfg->tiles_height_count > lvl->max_tile_rows) {
+    failures |= KVZ_LEVEL_LIMIT_TILES;
+  }
+  // The average target bitrate and, when VBV is used, the peak rate both
+  // have to stay within the level MaxBR.
+  if ((cfg->target_bitrate > 0 &&
+       (uint64_t)cfg->target_bitrate > limits.max_bitrate_bps) ||
+      (cfg->vbv_maxrate > 0 &&
+       (uint64_t)cfg->vbv_maxrate > limits.max_bitrate_bps)) {
+    failures |= KVZ_LEVEL_LIMIT_BITRATE;
+  }
+  if (cfg->vbv_bufsize > 0 &&
+      (uint64_t)cfg->vbv_bufsize > limits.max_cpb_bits) {
+    failures |= KVZ_LEVEL_LIMIT_CPB;
+  }
+  if (dpb_pics > limits.max_dpb_pics) {
+    failures |= KVZ_LEVEL_LIMIT_DPB;
+  }
+
+  return failures;
+}
+
+// Report a configuration that no defined HEVC level can satisfy, naming the
+// constraints that even level 6.2 cannot meet.
+static void report_level_unsupported(const kvz_config *cfg,
+                                    uint32_t pic_width, uint32_t pic_height,
+                                    uint64_t rate_num, uint64_t rate_denom,
+                                    int dpb_pics)
+{
+  const int top_idx = (int)(sizeof(LEVEL_CONSTRAINTS) /
+                            sizeof(LEVEL_CONSTRAINTS[0])) - 1;
+  const kvz_level_constraints_t *top = &LEVEL_CONSTRAINTS[top_idx];
+  const uint64_t samples = (uint64_t)pic_width * pic_height;
+  const uint64_t sample_rate = rate_denom
+    ? samples * rate_num / rate_denom : samples * rate_num;
+  const uint32_t max_side = (uint32_t)sqrt((double)(8ULL * top->lps));
+  level_limits_t lim;
+  const unsigned failures = level_check_constraints(cfg, top_idx,
+      pic_width, pic_height, rate_num, rate_denom, dpb_pics, &lim);
+  const char *tier = cfg->high_tier ? "high" : "main";
+
+  fprintf(stderr,
+    "Level error: the configuration is not supported by any HEVC %s tier "
+    "level; even the highest level 6.2 cannot accommodate it.\n", tier);
+  fprintf(stderr,
+    "  Video: %ux%u luma samples (%llu samples), coded picture rate %.3g fps, "
+    "luma sample rate %llu samples/s.\n",
+    pic_width, pic_height, (unsigned long long)samples,
+    rate_denom ? (double)rate_num / (double)rate_denom : (double)rate_num,
+    (unsigned long long)sample_rate);
+
+  if (failures & KVZ_LEVEL_LIMIT_DIMENSION) {
+    fprintf(stderr,
+      "  - picture dimension exceeds the level 6.2 maximum side length of %u pixels.\n",
+      max_side);
+  }
+  if (failures & KVZ_LEVEL_LIMIT_LUMA_SIZE) {
+    fprintf(stderr,
+      "  - picture size of %llu luma samples exceeds the level 6.2 maximum of %u.\n",
+      (unsigned long long)samples, top->lps);
+  }
+  if (failures & KVZ_LEVEL_LIMIT_SAMPLE_RATE) {
+    fprintf(stderr,
+      "  - luma sample rate of %llu samples/s exceeds the level 6.2 maximum of %u.\n",
+      (unsigned long long)sample_rate, top->lsr);
+  }
+  if (failures & KVZ_LEVEL_LIMIT_TILES) {
+    fprintf(stderr,
+      "  - tile count %i columns x %i rows exceeds the level 6.2 maximum of %u x %u.\n",
+      cfg->tiles_width_count, cfg->tiles_height_count,
+      top->max_tile_cols, top->max_tile_rows);
+  }
+  if (failures & KVZ_LEVEL_LIMIT_BITRATE) {
+    fprintf(stderr,
+      "  - bitrate (average target %d bits/s, VBV peak %d bits/s) exceeds the "
+      "level 6.2 %s tier maximum of %llu bits/s.\n",
+      cfg->target_bitrate, cfg->vbv_maxrate, tier,
+      (unsigned long long)lim.max_bitrate_bps);
+  }
+  if (failures & KVZ_LEVEL_LIMIT_CPB) {
+    fprintf(stderr,
+      "  - VBV buffer size of %d bits exceeds the level 6.2 %s tier maximum CPB "
+      "of %llu bits.\n",
+      cfg->vbv_bufsize, tier, (unsigned long long)lim.max_cpb_bits);
+  }
+  if (failures & KVZ_LEVEL_LIMIT_DPB) {
+    fprintf(stderr,
+      "  - GOP reference structure requires %d decoded picture buffers, but "
+      "level 6.2 allows at most %d for %ux%u pictures.\n",
+      dpb_pics, lim.max_dpb_pics, pic_width, pic_height);
+  }
+  fprintf(stderr,
+    "  Reduce resolution, frame rate, tile count, bitrate/VBV or the number of "
+    "GOP reference pictures, or select a configuration within HEVC level 6.2.\n");
+}
 
 /**
  * \brief Select the lowest HEVC level whose limits hold.
  *
  * Used when cfg->level is 0 (automatic). Checks the picture dimensions and
- * size, the luma sample rate, the numbers of tile columns and rows and, when
- * rate control is used, the maximum bitrate of the tier.
+ * size, the luma sample rate, the numbers of tile columns and rows, the
+ * average target bitrate and the VBV peak rate against the tier MaxBR, the
+ * VBV buffer size against MaxCPB and the GOP reference/reorder buffer
+ * requirement against the level MaxDpbSize derived per HEVC A.4.1.
  *
- * \param cfg           configuration
+ * \param cfg           configuration (the GOP table must be the processed one)
  * \param pic_width     coded picture width (pic_width_in_luma_samples)
  * \param pic_height    coded picture height (pic_height_in_luma_samples)
  * \param rate_num      numerator of the coded picture rate
@@ -2064,8 +2294,8 @@ int kvz_config_select_level(const kvz_config *cfg,
                             uint8_t *level, uint32_t *max_bitrate)
 {
   const int num_levels = sizeof(LEVEL_CONSTRAINTS) / sizeof(LEVEL_CONSTRAINTS[0]);
-  const uint64_t samples = (uint64_t)pic_width * pic_height;
   if (rate_denom == 0) rate_denom = 1;
+  const int dpb_pics = kvz_config_required_dpb_pics(cfg);
 
   int fits = 0;
   int idx;
@@ -2073,29 +2303,23 @@ int kvz_config_select_level(const kvz_config *cfg,
     // High tier is only defined for level 4 and higher.
     if (cfg->high_tier && LEVEL_CONSTRAINTS[idx].level < 40) continue;
 
-    const uint64_t lps = LEVEL_CONSTRAINTS[idx].lps;
-    const uint64_t lsr = LEVEL_CONSTRAINTS[idx].lsr;
-    const uint64_t max_dim_squared = 8 * lps;
-    const uint32_t bitrate = 1000 * (cfg->high_tier ? HIGH_TIER_BITRATES[idx - 5]
-                                                    : LEVEL_CONSTRAINTS[idx].main_bitrate);
-
-    if ((uint64_t)pic_width * pic_width > max_dim_squared) continue;
-    if ((uint64_t)pic_height * pic_height > max_dim_squared) continue;
-    if (samples > lps) continue;
-    if (samples * rate_num > lsr * rate_denom) continue;
-    if (cfg->tiles_width_count > LEVEL_CONSTRAINTS[idx].max_tile_cols) continue;
-    if (cfg->tiles_height_count > LEVEL_CONSTRAINTS[idx].max_tile_rows) continue;
-    if (cfg->target_bitrate > 0 && (uint32_t)cfg->target_bitrate > bitrate) continue;
-
-    fits = 1;
-    break;
+    if (level_check_constraints(cfg, idx, pic_width, pic_height,
+                               rate_num, rate_denom, dpb_pics, NULL) == 0) {
+      fits = 1;
+      break;
+    }
   }
 
-  if (!fits) idx = num_levels - 1;
+  if (!fits) {
+    idx = num_levels - 1;
+    report_level_unsupported(cfg, pic_width, pic_height,
+                             rate_num, rate_denom, dpb_pics);
+  }
 
   *level = LEVEL_CONSTRAINTS[idx].level;
-  *max_bitrate = 1000 * (cfg->high_tier ? HIGH_TIER_BITRATES[idx - 5]
-                                        : LEVEL_CONSTRAINTS[idx].main_bitrate);
+  *max_bitrate = (uint32_t)(1000ULL * (cfg->high_tier
+    ? HIGH_TIER_LIMITS[idx - 5]
+    : LEVEL_CONSTRAINTS[idx].main_bitrate_kbps));
   return fits;
 }
 
@@ -2179,14 +2403,35 @@ static int validate_hevc_level(kvz_config *const cfg) {
   uint32_t max_lps = LEVEL_CONSTRAINTS[lvl_idx].lps;
 
   if (cfg->high_tier) {
-    cfg->max_bitrate = HIGH_TIER_BITRATES[lvl_idx - 5] * 1000;
+    cfg->max_bitrate = HIGH_TIER_LIMITS[lvl_idx - 5] * 1000;
   } else {
-    cfg->max_bitrate = LEVEL_CONSTRAINTS[lvl_idx].main_bitrate * 1000;
+    cfg->max_bitrate = LEVEL_CONSTRAINTS[lvl_idx].main_bitrate_kbps * 1000;
   }
 
-  if (cfg->target_bitrate > cfg->max_bitrate) {
-    fprintf(stderr, "%s: target bitrate exceeds %i, which is the maximum %s tier level %g bitrate\n",
+  // Maximum CPB size in bits for the selected tier and level.
+  const uint64_t max_cpb_bits = 1000ULL * (cfg->high_tier
+    ? HIGH_TIER_LIMITS[lvl_idx - 5]
+    : LEVEL_CONSTRAINTS[lvl_idx].main_cpb_kbits);
+
+  if (cfg->target_bitrate > (int32_t)cfg->max_bitrate) {
+    fprintf(stderr, "%s: target bitrate exceeds %u, which is the maximum %s tier level %g bitrate\n",
       level_err_prefix, cfg->max_bitrate, cfg->high_tier?"high":"main", lvl);
+    level_error = 1;
+  }
+
+  // The VBV maximum rate is the actual peak rate the level has to carry.
+  if (cfg->vbv_maxrate > 0 && (uint64_t)cfg->vbv_maxrate > cfg->max_bitrate) {
+    fprintf(stderr, "%s: VBV maximum bitrate of %i bits/s exceeds %u, the maximum %s tier level %g bitrate\n",
+      level_err_prefix, cfg->vbv_maxrate, cfg->max_bitrate,
+      cfg->high_tier ? "high" : "main", lvl);
+    level_error = 1;
+  }
+
+  // The VBV buffer size is the CPB size the level has to support.
+  if (cfg->vbv_bufsize > 0 && (uint64_t)cfg->vbv_bufsize > max_cpb_bits) {
+    fprintf(stderr, "%s: VBV buffer size of %i bits exceeds %llu bits, the maximum CPB size of %s tier level %g\n",
+      level_err_prefix, cfg->vbv_bufsize, (unsigned long long)max_cpb_bits,
+      cfg->high_tier ? "high" : "main", lvl);
     level_error = 1;
   }
 
@@ -2227,6 +2472,28 @@ static int validate_hevc_level(kvz_config *const cfg) {
   if (cfg_sample_rate > max_lsr) {
     fprintf(stderr, "%s: framerate of %g is too big for this level (%g) and picture resolution (it has the sample rate of %llu, maximum is %u\n",
       level_err_prefix, framerate, lvl, (unsigned long long) cfg_sample_rate, max_lsr);
+    level_error = 1;
+  }
+
+  // check tile counts
+  if (cfg->tiles_width_count > LEVEL_CONSTRAINTS[lvl_idx].max_tile_cols ||
+      cfg->tiles_height_count > LEVEL_CONSTRAINTS[lvl_idx].max_tile_rows) {
+    fprintf(stderr, "%s: tile count of %i columns x %i rows exceeds the maximum of %u x %u for level %g\n",
+      level_err_prefix, cfg->tiles_width_count, cfg->tiles_height_count,
+      LEVEL_CONSTRAINTS[lvl_idx].max_tile_cols,
+      LEVEL_CONSTRAINTS[lvl_idx].max_tile_rows, lvl);
+    level_error = 1;
+  }
+
+  // check the decoded picture buffer against the GOP reference structure and
+  // the MaxDpbSize derivation of HEVC A.4.1.
+  const int dpb_pics = kvz_config_required_dpb_pics(cfg);
+  const int max_dpb_pics = level_max_dpb_pics(max_lps,
+                                              (uint64_t)cfg->width * cfg->height);
+  if (dpb_pics > max_dpb_pics) {
+    fprintf(stderr, "%s: the GOP reference structure requires %d decoded picture buffers, "
+      "but level %g allows at most %d for %ix%i pictures\n",
+      level_err_prefix, dpb_pics, lvl, max_dpb_pics, cfg->width, cfg->height);
     level_error = 1;
   }
 

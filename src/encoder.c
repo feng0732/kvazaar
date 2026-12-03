@@ -416,9 +416,14 @@ encoder_control_t* kvz_encoder_control_init(const kvz_config *const cfg)
                                  encoder->in.width, encoder->in.height,
                                  rate_num, rate_denom,
                                  &encoder->cfg.level, &encoder->cfg.max_bitrate)) {
-      fprintf(stderr, "Level warning: the picture size, frame rate, bitrate or "
-              "tiles exceed the limits of every %s tier level, using level 6.2.\n",
-              encoder->cfg.high_tier ? "high" : "main");
+      // kvz_config_select_level has already reported which limits exceed the
+      // highest defined level. The configuration cannot be encoded by any
+      // HEVC level, so fail instead of silently writing a non-conformant
+      // level 6.2 stream. This is the same judgment for the CLI and the
+      // library, as both enter through kvz_encoder_control_init.
+      fprintf(stderr, "Input error: unsupported HEVC level configuration; "
+              "encoder initialization aborted.\n");
+      goto init_failed;
     }
   }
 
