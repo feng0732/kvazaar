@@ -1,0 +1,33 @@
+dec.yuv
+rec.yuv
+str.bin
+/build/
+/bin/
+/lib/
+# Per-toolchain CMake build dirs created out-of-tree at the repo root.
+/ub_ninja/
+/ubuntu/
+core
+deploy
+*.sdf
+*.suo
+*.pyc
+.vs/
+.vscode/
+
+# Test artifacts — bitstreams, YUV frames, logs
+*.bit
+*.yuv
+*.log
+*.bak
+patch.diff
+
+# Regression test output directories
+test/out_*/
+test/fg_stereo_test/
+
+# SHVC stored bitstreams (binary, generated)
+test/shvc_test/*.bit
+test/shvc_test/*.yuv
+test/shvc_test/*.bin
+test/mv_test/

@@ -1,0 +1,59 @@
+[  2%] Building CXX object source/Lib/Utilities/CMakeFiles/Utilities.dir/program_options_lite.cpp.o
+[  5%] Building CXX object source/Lib/Utilities/CMakeFiles/Utilities.dir/TVideoIOYuv.cpp.o
+[  5%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/ContextModel.cpp.o
+[  8%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/Debug.cpp.o
+[ 11%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/SEIDigitallySignedContent.cpp.o
+[ 14%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/ContextModel3DBuffer.cpp.o
+[ 14%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/SEIFilmGrainAnalyzer.cpp.o
+[ 14%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/ProfileLevelTierFeatures.cpp.o
+[ 17%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/SEI.cpp.o
+[ 20%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TCom3DAsymLUT.cpp.o
+[ 22%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/SEIFilmGrainSynthesizer.cpp.o
+[ 22%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TComBitStream.cpp.o
+[ 25%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TComCABACTables.cpp.o
+[ 28%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TComChromaFormat.cpp.o
+[ 31%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TComLoopFilter.cpp.o
+[ 34%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TComInterpolationFilter.cpp.o
+[ 34%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TComDataCU.cpp.o
+[ 34%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TComMotionInfo.cpp.o
+[ 37%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TComPattern.cpp.o
+[ 40%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TComPic.cpp.o
+[ 40%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TComPrediction.cpp.o
+[ 40%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TComPicSym.cpp.o
+[ 42%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TComPicYuv.cpp.o
+[ 45%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TComPicYuvMD5.cpp.o
+[ 48%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TComRdCost.cpp.o
+[ 48%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TComRom.cpp.o
+[ 51%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TComSampleAdaptiveOffset.cpp.o
+[ 54%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TComUpsampleFilter.cpp.o
+[ 57%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TComSlice.cpp.o
+[ 57%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TComTU.cpp.o
+[ 60%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TComRdCostWeightPrediction.cpp.o
+[ 62%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TComTrQuant.cpp.o
+[ 62%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TComWeightPrediction.cpp.o
+[ 65%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/TComYuv.cpp.o
+[ 68%] Building CXX object source/Lib/TLibCommon/CMakeFiles/TLibCommon.dir/__/libmd5/libmd5.cpp.o
+[ 68%] Linking CXX static library /srv/fb2/feng0732/0353-kvazaar-3-dc13ff1d/task-work/upstream-repo/HM-src/lib/umake/gcc-13.3/x86_64/release/libUtilities.a
+[ 68%] Built target Utilities
+[ 68%] Linking CXX static library /srv/fb2/feng0732/0353-kvazaar-3-dc13ff1d/task-work/upstream-repo/HM-src/lib/umake/gcc-13.3/x86_64/release/libTLibCommon.a
+[ 68%] Built target TLibCommon
+[ 71%] Building CXX object source/Lib/TLibDecoder/CMakeFiles/TLibDecoder.dir/AnnexBread.cpp.o
+[ 74%] Building CXX object source/Lib/TLibDecoder/CMakeFiles/TLibDecoder.dir/SyntaxElementParser.cpp.o
+[ 74%] Building CXX object source/Lib/TLibDecoder/CMakeFiles/TLibDecoder.dir/NALread.cpp.o
+[ 77%] Building CXX object source/Lib/TLibDecoder/CMakeFiles/TLibDecoder.dir/SEIread.cpp.o
+[ 80%] Building CXX object source/Lib/TLibDecoder/CMakeFiles/TLibDecoder.dir/TDecCAVLC.cpp.o
+[ 80%] Building CXX object source/Lib/TLibDecoder/CMakeFiles/TLibDecoder.dir/TDecBinCoderCABAC.cpp.o
+[ 82%] Building CXX object source/Lib/TLibDecoder/CMakeFiles/TLibDecoder.dir/TDecConformance.cpp.o
+[ 82%] Building CXX object source/Lib/TLibDecoder/CMakeFiles/TLibDecoder.dir/TDecCu.cpp.o
+[ 85%] Building CXX object source/Lib/TLibDecoder/CMakeFiles/TLibDecoder.dir/TDecEntropy.cpp.o
+[ 88%] Building CXX object source/Lib/TLibDecoder/CMakeFiles/TLibDecoder.dir/TDecGop.cpp.o
+[ 88%] Building CXX object source/Lib/TLibDecoder/CMakeFiles/TLibDecoder.dir/TDecSbac.cpp.o
+[ 91%] Building CXX object source/Lib/TLibDecoder/CMakeFiles/TLibDecoder.dir/TDecSlice.cpp.o
+[ 94%] Building CXX object source/Lib/TLibDecoder/CMakeFiles/TLibDecoder.dir/TDecTop.cpp.o
+[ 94%] Linking CXX static library /srv/fb2/feng0732/0353-kvazaar-3-dc13ff1d/task-work/upstream-repo/HM-src/lib/umake/gcc-13.3/x86_64/release/libTLibDecoder.a
+[ 94%] Built target TLibDecoder
+[ 94%] Building CXX object source/App/TAppDecoder/CMakeFiles/TAppDecoder.dir/TAppDecCfg.cpp.o
+[100%] Building CXX object source/App/TAppDecoder/CMakeFiles/TAppDecoder.dir/TAppDecTop.cpp.o
+[100%] Building CXX object source/App/TAppDecoder/CMakeFiles/TAppDecoder.dir/decmain.cpp.o
+[100%] Linking CXX executable /srv/fb2/feng0732/0353-kvazaar-3-dc13ff1d/task-work/upstream-repo/HM-src/bin/umake/gcc-13.3/x86_64/release/TAppDecoder
+[100%] Built target TAppDecoder

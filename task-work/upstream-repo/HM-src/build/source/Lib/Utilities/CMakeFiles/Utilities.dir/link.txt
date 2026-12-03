@@ -1,0 +1,2 @@
+/usr/bin/ar qc /srv/fb2/feng0732/0353-kvazaar-3-dc13ff1d/task-work/upstream-repo/HM-src/lib/umake/gcc-13.3/x86_64/release/libUtilities.a CMakeFiles/Utilities.dir/TVideoIOYuv.cpp.o CMakeFiles/Utilities.dir/program_options_lite.cpp.o
+/usr/bin/ranlib /srv/fb2/feng0732/0353-kvazaar-3-dc13ff1d/task-work/upstream-repo/HM-src/lib/umake/gcc-13.3/x86_64/release/libUtilities.a

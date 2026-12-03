@@ -571,7 +571,6 @@ static FORCE_INLINE void intra_recon_tb_leaf_csp(
   color_t color,
   const enum kvz_chroma_format csp)
 {
-  const kvz_config *cfg = &state->encoder_control->cfg;
   const int shift_w = (color == COLOR_Y) ? 0 : KVZ_CSP_SHIFT_W(csp);
   const int shift_h = (color == COLOR_Y) ? 0 : KVZ_CSP_SHIFT_H(csp);
 
@@ -595,7 +594,13 @@ static FORCE_INLINE void intra_recon_tb_leaf_csp(
   kvz_intra_build_reference(log2width, color, &luma_px, &pic_px, lcu, &refs, shift_w, shift_h);
 
   ALIGNED(32) kvz_pixel pred[TR_MAX_WIDTH * TR_MAX_WIDTH];
-  const bool filter_boundary = color == COLOR_Y && !(cfg->lossless && cfg->implicit_rdpcm);
+  // The boundary filter for pure horizontal (10) / vertical (26) luma
+  // modes (blocks smaller than 32x32) is part of the decoded intra
+  // prediction. The prediction used to derive the residual must therefore
+  // include it as well, otherwise the encoder's reconstruction (and the
+  // references built from it) disagree with the picture the decoder builds
+  // from the bitstream when implicit RDPCM is enabled in lossless mode.
+  const bool filter_boundary = color == COLOR_Y;
   int mode = intra_mode;
   if (color != COLOR_Y && mode == 36) {
     cu_info_t *cur_cu = LCU_GET_CU_AT_PX(lcu, lcu_px.x << shift_w, lcu_px.y << shift_h);

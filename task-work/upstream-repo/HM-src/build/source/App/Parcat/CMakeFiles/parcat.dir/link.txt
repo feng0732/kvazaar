@@ -1,0 +1,1 @@
+/usr/bin/c++  -fopenmp -O3 -DNDEBUG CMakeFiles/parcat.dir/parcat.cpp.o -o /srv/fb2/feng0732/0353-kvazaar-3-dc13ff1d/task-work/upstream-repo/HM-src/bin/umake/gcc-13.3/x86_64/release/parcat 

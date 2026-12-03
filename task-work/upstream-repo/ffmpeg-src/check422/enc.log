@@ -1,0 +1,18 @@
+Compiled: INTEL, flags: MMX SSE SSE2
+Detected: INTEL, flags: MMX SSE SSE2 SSE3 SSSE3 SSE41 SSE42 AVX AVX2
+Available: avx2(60) sse2(2) sse41(4) 
+In use: avx2(60) sse2(1) 
+--owf=auto value set to 23.
+--threads=auto value set to 32.
+Input: check422/src.yuv, output: check422/o.hevc
+  Video size: 264x136 (input=264x130)
+  Bit depth: 8 (input=8)
+POC    0 QP 22 AVG QP 22.0 (I-frame)      78624 bits PSNR Y 999.9900 U 999.9900 V 999.9900
+ Processed 1 frames,      78624 bits AVG PSNR Y 999.9900 U 999.9900 V 999.9900
+ Total CPU time: 0.102 s.
+ Encoding time: 0.096 s.
+ Encoding wall time: 0.072 s.
+ Encoding CPU usage: 133.16%
+ FPS: 13.94
+ Bitrate: 1.875 Mbps
+ AVG QP: 22.0

@@ -462,8 +462,10 @@ static int8_t search_intra_rough(encoder_state_t * const state,
   cost_pixel_nxn_multi_func *satd_dual_func = kvz_pixels_get_satd_dual_func(width);
   cost_pixel_nxn_multi_func *sad_dual_func = kvz_pixels_get_sad_dual_func(width);
 
-  const kvz_config *cfg = &state->encoder_control->cfg;
-  const bool filter_boundary = !(cfg->lossless && cfg->implicit_rdpcm);
+  // Rough mode ranking must use the same luma boundary filtering as the
+  // reconstruction path (see intra_recon_tb_leaf_csp), so the selected mode
+  // is evaluated with the boundary-filtered prediction that the decoder uses.
+  const bool filter_boundary = true;
 
   // Temporary block arrays
   ALIGNED(SIMD_ALIGNMENT) kvz_pixel _preds[PARALLEL_BLKS * 32 * 32];
