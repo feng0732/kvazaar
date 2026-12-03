@@ -1,0 +1,1 @@
+/usr/bin/cc -g "CMakeFiles/kvazaar-bin.dir/src/encmain.c.o" "CMakeFiles/kvazaar-bin.dir/src/cli.c.o" "CMakeFiles/kvazaar-bin.dir/src/yuv_io.c.o" -o /srv/fb2/feng0732/0357-kvazaar-4-a9b9163b/src/kvazaar  libkvazaar.a -lm -lm -lstdc++ -lm 

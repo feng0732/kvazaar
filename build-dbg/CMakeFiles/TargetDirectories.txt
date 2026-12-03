@@ -1,0 +1,14 @@
+/srv/fb2/feng0732/0357-kvazaar-4-a9b9163b/build-dbg/CMakeFiles/kvazaar_objects.dir
+/srv/fb2/feng0732/0357-kvazaar-4-a9b9163b/build-dbg/CMakeFiles/kvazaar.dir
+/srv/fb2/feng0732/0357-kvazaar-4-a9b9163b/build-dbg/CMakeFiles/kvazaar-bin.dir
+/srv/fb2/feng0732/0357-kvazaar-4-a9b9163b/build-dbg/CMakeFiles/kvazaar_10bit.dir
+/srv/fb2/feng0732/0357-kvazaar-4-a9b9163b/build-dbg/CMakeFiles/kvazaar_12bit.dir
+/srv/fb2/feng0732/0357-kvazaar-4-a9b9163b/build-dbg/CMakeFiles/dist.dir
+/srv/fb2/feng0732/0357-kvazaar-4-a9b9163b/build-dbg/CMakeFiles/distcheck.dir
+/srv/fb2/feng0732/0357-kvazaar-4-a9b9163b/build-dbg/CMakeFiles/test.dir
+/srv/fb2/feng0732/0357-kvazaar-4-a9b9163b/build-dbg/CMakeFiles/edit_cache.dir
+/srv/fb2/feng0732/0357-kvazaar-4-a9b9163b/build-dbg/CMakeFiles/rebuild_cache.dir
+/srv/fb2/feng0732/0357-kvazaar-4-a9b9163b/build-dbg/CMakeFiles/list_install_components.dir
+/srv/fb2/feng0732/0357-kvazaar-4-a9b9163b/build-dbg/CMakeFiles/install.dir
+/srv/fb2/feng0732/0357-kvazaar-4-a9b9163b/build-dbg/CMakeFiles/install/local.dir
+/srv/fb2/feng0732/0357-kvazaar-4-a9b9163b/build-dbg/CMakeFiles/install/strip.dir

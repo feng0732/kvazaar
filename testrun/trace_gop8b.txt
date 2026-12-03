@@ -1,0 +1,237 @@
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE fld ] first encode returned len=0
+[TRACE fld ] second encode returned len=0
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE fld ] first encode returned len=0
+[TRACE fld ] second encode returned len=0
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE fld ] first encode returned len=0
+[TRACE fld ] second encode returned len=0
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE fld ] first encode returned len=0
+[TRACE feed] num_in=8 num_out=0 gop_offset=0 idx_out=-1 pts=0 dts=-3 interl=1
+[TRACE enc ] frame->num=0 segment_num=0 gop_offset=0 poc=0 irap=1
+[TRACE fld ] second encode returned len=0
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE feed] num_in=9 num_out=1 gop_offset=0 idx_out=7 pts=4 dts=-3 interl=1
+[TRACE enc ] frame->num=1 segment_num=1 gop_offset=0 poc=8 irap=0
+[TRACE fld ] first encode returned len=0
+[TRACE feed] num_in=10 num_out=2 gop_offset=1 idx_out=3 pts=2 dts=-2 interl=1
+[TRACE enc ] frame->num=2 segment_num=2 gop_offset=1 poc=4 irap=0
+[TRACE fld ] second encode returned len=0
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE feed] num_in=11 num_out=3 gop_offset=2 idx_out=1 pts=1 dts=-2 interl=1
+[TRACE enc ] frame->num=3 segment_num=3 gop_offset=2 poc=2 irap=0
+[TRACE fld ] first encode returned len=0
+[TRACE feed] num_in=12 num_out=4 gop_offset=3 idx_out=0 pts=0 dts=-1 interl=1
+[TRACE enc ] frame->num=4 segment_num=4 gop_offset=3 poc=1 irap=0
+[TRACE out ] bitstream out: state_poc=0 num=0 len=2400
+[TRACE fld ] second encode returned len=2400
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE feed] num_in=13 num_out=5 gop_offset=4 idx_out=2 pts=1 dts=-1 interl=1
+[TRACE enc ] frame->num=5 segment_num=5 gop_offset=4 poc=3 irap=0
+[TRACE out ] bitstream out: state_poc=8 num=1 len=583
+[TRACE fld ] first encode returned len=583
+[TRACE feed] num_in=14 num_out=6 gop_offset=5 idx_out=5 pts=3 dts=0 interl=1
+[TRACE enc ] frame->num=6 segment_num=6 gop_offset=5 poc=6 irap=0
+[TRACE out ] bitstream out: state_poc=4 num=2 len=203
+[TRACE fld ] second encode returned len=203
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE feed] num_in=15 num_out=7 gop_offset=6 idx_out=4 pts=2 dts=-1 interl=1
+[TRACE enc ] frame->num=7 segment_num=7 gop_offset=6 poc=5 irap=0
+[TRACE out ] bitstream out: state_poc=2 num=3 len=219
+[TRACE fld ] first encode returned len=219
+[TRACE feed] num_in=16 num_out=8 gop_offset=7 idx_out=6 pts=3 dts=0 interl=1
+[TRACE enc ] frame->num=8 segment_num=8 gop_offset=7 poc=7 irap=0
+[TRACE out ] bitstream out: state_poc=1 num=4 len=77
+[TRACE fld ] second encode returned len=77
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE feed] num_in=17 num_out=9 gop_offset=0 idx_out=15 pts=8 dts=0 interl=1
+[TRACE enc ] frame->num=9 segment_num=9 gop_offset=0 poc=16 irap=1
+[TRACE out ] bitstream out: state_poc=3 num=5 len=102
+[TRACE fld ] first encode returned len=102
+[TRACE feed] num_in=18 num_out=10 gop_offset=1 idx_out=11 pts=6 dts=1 interl=1
+[TRACE enc ] frame->num=10 segment_num=10 gop_offset=1 poc=12 irap=0
+[TRACE out ] bitstream out: state_poc=6 num=6 len=221
+[TRACE fld ] second encode returned len=221
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE feed] num_in=19 num_out=11 gop_offset=2 idx_out=9 pts=5 dts=1 interl=1
+[TRACE enc ] frame->num=11 segment_num=11 gop_offset=2 poc=10 irap=0
+[TRACE out ] bitstream out: state_poc=5 num=7 len=98
+[TRACE fld ] first encode returned len=98
+[TRACE feed] num_in=20 num_out=12 gop_offset=3 idx_out=8 pts=4 dts=2 interl=1
+[TRACE enc ] frame->num=12 segment_num=12 gop_offset=3 poc=9 irap=0
+[TRACE out ] bitstream out: state_poc=7 num=8 len=79
+[TRACE fld ] second encode returned len=79
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE feed] num_in=21 num_out=13 gop_offset=4 idx_out=10 pts=5 dts=2 interl=1
+[TRACE enc ] frame->num=13 segment_num=13 gop_offset=4 poc=11 irap=0
+[TRACE out ] bitstream out: state_poc=16 num=9 len=2115
+[TRACE fld ] first encode returned len=2115
+[TRACE feed] num_in=22 num_out=14 gop_offset=5 idx_out=13 pts=7 dts=3 interl=1
+[TRACE enc ] frame->num=14 segment_num=14 gop_offset=5 poc=14 irap=0
+[TRACE out ] bitstream out: state_poc=12 num=10 len=252
+[TRACE fld ] second encode returned len=252
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE feed] num_in=23 num_out=15 gop_offset=6 idx_out=12 pts=6 dts=3 interl=1
+[TRACE enc ] frame->num=15 segment_num=15 gop_offset=6 poc=13 irap=0
+[TRACE out ] bitstream out: state_poc=10 num=11 len=243
+[TRACE fld ] first encode returned len=243
+[TRACE feed] num_in=24 num_out=16 gop_offset=7 idx_out=14 pts=7 dts=4 interl=1
+[TRACE enc ] frame->num=16 segment_num=16 gop_offset=7 poc=15 irap=0
+[TRACE out ] bitstream out: state_poc=9 num=12 len=77
+[TRACE fld ] second encode returned len=77
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE feed] num_in=25 num_out=17 gop_offset=0 idx_out=23 pts=12 dts=4 interl=1
+[TRACE enc ] frame->num=17 segment_num=17 gop_offset=0 poc=24 irap=0
+[TRACE out ] bitstream out: state_poc=11 num=13 len=69
+[TRACE fld ] first encode returned len=69
+[TRACE feed] num_in=26 num_out=18 gop_offset=1 idx_out=19 pts=10 dts=5 interl=1
+[TRACE enc ] frame->num=18 segment_num=18 gop_offset=1 poc=20 irap=0
+[TRACE out ] bitstream out: state_poc=14 num=14 len=261
+[TRACE fld ] second encode returned len=261
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE feed] num_in=27 num_out=19 gop_offset=2 idx_out=17 pts=9 dts=5 interl=1
+[TRACE enc ] frame->num=19 segment_num=19 gop_offset=2 poc=18 irap=0
+[TRACE out ] bitstream out: state_poc=13 num=15 len=130
+[TRACE fld ] first encode returned len=130
+[TRACE feed] num_in=28 num_out=20 gop_offset=3 idx_out=16 pts=8 dts=6 interl=1
+[TRACE enc ] frame->num=20 segment_num=20 gop_offset=3 poc=17 irap=0
+[TRACE out ] bitstream out: state_poc=15 num=16 len=82
+[TRACE fld ] second encode returned len=82
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE feed] num_in=29 num_out=21 gop_offset=4 idx_out=18 pts=9 dts=6 interl=1
+[TRACE enc ] frame->num=21 segment_num=21 gop_offset=4 poc=19 irap=0
+[TRACE out ] bitstream out: state_poc=24 num=17 len=735
+[TRACE fld ] first encode returned len=735
+[TRACE feed] num_in=30 num_out=22 gop_offset=5 idx_out=21 pts=11 dts=7 interl=1
+[TRACE enc ] frame->num=22 segment_num=22 gop_offset=5 poc=22 irap=0
+[TRACE out ] bitstream out: state_poc=20 num=18 len=239
+[TRACE fld ] second encode returned len=239
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE feed] num_in=31 num_out=23 gop_offset=6 idx_out=20 pts=10 dts=7 interl=1
+[TRACE enc ] frame->num=23 segment_num=23 gop_offset=6 poc=21 irap=0
+[TRACE out ] bitstream out: state_poc=18 num=19 len=214
+[TRACE fld ] first encode returned len=214
+[TRACE feed] num_in=32 num_out=24 gop_offset=7 idx_out=22 pts=11 dts=8 interl=1
+[TRACE enc ] frame->num=24 segment_num=24 gop_offset=7 poc=23 irap=0
+[TRACE out ] bitstream out: state_poc=17 num=20 len=71
+[TRACE fld ] second encode returned len=71
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE feed] num_in=33 num_out=25 gop_offset=0 idx_out=31 pts=16 dts=8 interl=1
+[TRACE enc ] frame->num=25 segment_num=25 gop_offset=0 poc=32 irap=1
+[TRACE out ] bitstream out: state_poc=19 num=21 len=97
+[TRACE fld ] first encode returned len=97
+[TRACE feed] num_in=34 num_out=26 gop_offset=1 idx_out=27 pts=14 dts=9 interl=1
+[TRACE enc ] frame->num=26 segment_num=26 gop_offset=1 poc=28 irap=0
+[TRACE out ] bitstream out: state_poc=22 num=22 len=219
+[TRACE fld ] second encode returned len=219
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE feed] num_in=35 num_out=27 gop_offset=2 idx_out=25 pts=13 dts=9 interl=1
+[TRACE enc ] frame->num=27 segment_num=27 gop_offset=2 poc=26 irap=0
+[TRACE out ] bitstream out: state_poc=21 num=23 len=68
+[TRACE fld ] first encode returned len=68
+[TRACE feed] num_in=36 num_out=28 gop_offset=3 idx_out=24 pts=12 dts=10 interl=1
+[TRACE enc ] frame->num=28 segment_num=28 gop_offset=3 poc=25 irap=0
+[TRACE out ] bitstream out: state_poc=23 num=24 len=95
+[TRACE fld ] second encode returned len=95
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE feed] num_in=37 num_out=29 gop_offset=4 idx_out=26 pts=13 dts=10 interl=1
+[TRACE enc ] frame->num=29 segment_num=29 gop_offset=4 poc=27 irap=0
+[TRACE out ] bitstream out: state_poc=32 num=25 len=2090
+[TRACE fld ] first encode returned len=2090
+[TRACE feed] num_in=38 num_out=30 gop_offset=5 idx_out=29 pts=15 dts=11 interl=1
+[TRACE enc ] frame->num=30 segment_num=30 gop_offset=5 poc=30 irap=0
+[TRACE out ] bitstream out: state_poc=28 num=26 len=238
+[TRACE fld ] second encode returned len=238
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE feed] num_in=39 num_out=31 gop_offset=6 idx_out=28 pts=14 dts=11 interl=1
+[TRACE enc ] frame->num=31 segment_num=31 gop_offset=6 poc=29 irap=0
+[TRACE out ] bitstream out: state_poc=26 num=27 len=227
+[TRACE fld ] first encode returned len=227
+[TRACE feed] num_in=40 num_out=32 gop_offset=7 idx_out=30 pts=15 dts=12 interl=1
+[TRACE enc ] frame->num=32 segment_num=32 gop_offset=7 poc=31 irap=0
+[TRACE out ] bitstream out: state_poc=25 num=28 len=88
+[TRACE fld ] second encode returned len=88
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE feed] num_in=41 num_out=33 gop_offset=0 idx_out=39 pts=20 dts=12 interl=1
+[TRACE enc ] frame->num=33 segment_num=33 gop_offset=0 poc=40 irap=0
+[TRACE out ] bitstream out: state_poc=27 num=29 len=121
+[TRACE fld ] first encode returned len=121
+[TRACE feed] num_in=42 num_out=34 gop_offset=1 idx_out=35 pts=18 dts=13 interl=1
+[TRACE enc ] frame->num=34 segment_num=34 gop_offset=1 poc=36 irap=0
+[TRACE out ] bitstream out: state_poc=30 num=30 len=265
+[TRACE fld ] second encode returned len=265
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE feed] num_in=43 num_out=35 gop_offset=2 idx_out=33 pts=17 dts=13 interl=1
+[TRACE enc ] frame->num=35 segment_num=35 gop_offset=2 poc=34 irap=0
+[TRACE out ] bitstream out: state_poc=29 num=31 len=99
+[TRACE fld ] first encode returned len=99
+[TRACE feed] num_in=44 num_out=36 gop_offset=3 idx_out=32 pts=16 dts=14 interl=1
+[TRACE enc ] frame->num=36 segment_num=36 gop_offset=3 poc=33 irap=0
+[TRACE out ] bitstream out: state_poc=31 num=32 len=79
+[TRACE fld ] second encode returned len=79
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE feed] num_in=45 num_out=37 gop_offset=4 idx_out=34 pts=17 dts=14 interl=1
+[TRACE enc ] frame->num=37 segment_num=37 gop_offset=4 poc=35 irap=0
+[TRACE out ] bitstream out: state_poc=40 num=33 len=450
+[TRACE fld ] first encode returned len=450
+[TRACE feed] num_in=46 num_out=38 gop_offset=5 idx_out=37 pts=19 dts=15 interl=1
+[TRACE enc ] frame->num=38 segment_num=38 gop_offset=5 poc=38 irap=0
+[TRACE out ] bitstream out: state_poc=36 num=34 len=244
+[TRACE fld ] second encode returned len=244
+[TRACE fld ] adapter call pic_in=frame -> encoding field0=yes field1=yes
+[TRACE feed] num_in=47 num_out=39 gop_offset=6 idx_out=36 pts=18 dts=15 interl=1
+[TRACE enc ] frame->num=39 segment_num=39 gop_offset=6 poc=37 irap=0
+[TRACE out ] bitstream out: state_poc=34 num=35 len=213
+[TRACE fld ] first encode returned len=213
+[TRACE feed] num_in=48 num_out=40 gop_offset=7 idx_out=38 pts=19 dts=16 interl=1
+[TRACE enc ] frame->num=40 segment_num=40 gop_offset=7 poc=39 irap=0
+[TRACE out ] bitstream out: state_poc=33 num=36 len=66
+[TRACE fld ] second encode returned len=66
+[TRACE fld ] adapter call pic_in=NULL -> encoding field0=NULL field1=NULL
+[TRACE feed] num_in=48 num_out=41 gop_offset=1 idx_out=43 pts=22 dts=16 interl=1
+[TRACE enc ] frame->num=41 segment_num=41 gop_offset=1 poc=44 irap=0
+[TRACE out ] bitstream out: state_poc=35 num=37 len=70
+[TRACE fld ] first encode returned len=70
+[TRACE feed] num_in=48 num_out=42 gop_offset=2 idx_out=41 pts=21 dts=17 interl=1
+[TRACE enc ] frame->num=42 segment_num=42 gop_offset=2 poc=42 irap=0
+[TRACE out ] bitstream out: state_poc=38 num=38 len=224
+[TRACE fld ] second encode returned len=224
+[TRACE fld ] adapter call pic_in=NULL -> encoding field0=NULL field1=NULL
+[TRACE feed] num_in=48 num_out=43 gop_offset=3 idx_out=40 pts=20 dts=17 interl=1
+[TRACE enc ] frame->num=43 segment_num=43 gop_offset=3 poc=41 irap=0
+[TRACE out ] bitstream out: state_poc=37 num=39 len=109
+[TRACE fld ] first encode returned len=109
+[TRACE feed] num_in=48 num_out=44 gop_offset=4 idx_out=42 pts=21 dts=18 interl=1
+[TRACE enc ] frame->num=44 segment_num=44 gop_offset=4 poc=43 irap=0
+[TRACE out ] bitstream out: state_poc=39 num=40 len=73
+[TRACE fld ] second encode returned len=73
+[TRACE fld ] adapter call pic_in=NULL -> encoding field0=NULL field1=NULL
+[TRACE feed] num_in=48 num_out=45 gop_offset=5 idx_out=45 pts=23 dts=18 interl=1
+[TRACE enc ] frame->num=45 segment_num=45 gop_offset=5 poc=46 irap=0
+[TRACE out ] bitstream out: state_poc=44 num=41 len=305
+[TRACE fld ] first encode returned len=305
+[TRACE feed] num_in=48 num_out=46 gop_offset=6 idx_out=44 pts=22 dts=19 interl=1
+[TRACE enc ] frame->num=46 segment_num=46 gop_offset=6 poc=45 irap=0
+[TRACE out ] bitstream out: state_poc=42 num=42 len=232
+[TRACE fld ] second encode returned len=232
+[TRACE fld ] adapter call pic_in=NULL -> encoding field0=NULL field1=NULL
+[TRACE feed] num_in=48 num_out=47 gop_offset=7 idx_out=46 pts=23 dts=19 interl=1
+[TRACE enc ] frame->num=47 segment_num=47 gop_offset=7 poc=47 irap=0
+[TRACE out ] bitstream out: state_poc=41 num=43 len=73
+[TRACE fld ] first encode returned len=73
+[TRACE out ] bitstream out: state_poc=43 num=44 len=115
+[TRACE fld ] second encode returned len=115
+[TRACE fld ] adapter call pic_in=NULL -> encoding field0=NULL field1=NULL
+[TRACE out ] bitstream out: state_poc=46 num=45 len=323
+[TRACE fld ] first encode returned len=323
+[TRACE out ] bitstream out: state_poc=45 num=46 len=74
+[TRACE fld ] second encode returned len=74
+[TRACE fld ] adapter call pic_in=NULL -> encoding field0=NULL field1=NULL
+[TRACE out ] bitstream out: state_poc=47 num=47 len=112
+[TRACE fld ] first encode returned len=112
+[TRACE fld ] second encode returned len=0
+[TRACE fld ] adapter call pic_in=NULL -> encoding field0=NULL field1=NULL
+[TRACE fld ] first encode returned len=0
+[TRACE fld ] second encode returned len=0
