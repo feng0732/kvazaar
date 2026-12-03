@@ -86,6 +86,14 @@ static const struct option long_options[] = {
   { "transfer",           required_argument, NULL, 0 },
   { "colormatrix",        required_argument, NULL, 0 },
   { "chromaloc",          required_argument, NULL, 0 },
+  { "master-display",     required_argument, NULL, 0 },
+  { "mastering-display",  required_argument, NULL, 0 },
+  { "hdr-master-display", required_argument, NULL, 0 },
+  { "content-light",      required_argument, NULL, 0 },
+  { "content-light-level",required_argument, NULL, 0 },
+  { "cll",                required_argument, NULL, 0 },
+  { "hdr-content-light",  required_argument, NULL, 0 },
+  { "hdr10",                    no_argument, NULL, 0 },
   { "aud",                      no_argument, NULL, 0 },
   { "no-aud",                   no_argument, NULL, 0 },
   { "cqmfile",            required_argument, NULL, 0 },
@@ -887,11 +895,40 @@ void print_help(void)
     "                                   - undef, bt709, bt470m, bt470bg,\n"
     "                                     smpte170m, smpte240m, linear, log100,\n"
     "                                     log316, iec61966-2-4, bt1361e,\n"
-    "                                     iec61966-2-1, bt2020-10, bt2020-12\n"
+    "                                     iec61966-2-1, bt2020-10, bt2020-12,\n"
+    "                                     smpte2084 (pq), smpte428,\n"
+    "                                     arib-std-b67 (hlg)\n"
     "      --colormatrix <string> : Specify color matrix setting [undef]\n"
     "                                   - undef, bt709, fcc, bt470bg, smpte170m,\n"
     "                                     smpte240m, GBR, YCgCo, bt2020nc, bt2020c\n"
     "      --chromaloc <integer>  : Specify chroma sample location (0 to 5) [0]\n"
+    "\n"
+    /* Word wrap to this width to stay under 80 characters (including ") *************/
+    "HDR static metadata (written as HEVC prefix SEI at every random\n"
+    "access point; omitted unless configured):\n"
+    "      --master-display <spec> : Mastering display colour volume SEI\n"
+    "                               (payload type 137). Two syntaxes:\n"
+    "                               - Tagged coded values (x265 style), with\n"
+    "                                 chromaticity in 1/50000 and luminance in\n"
+    "                                 1/10000 cd/m^2, e.g. Rec.2020 1000 nit:\n"
+    "                                 R(35400,14600)G(8500,39850)\n"
+    "                                 B(6550,2300)WP(15635,16450)\n"
+    "                                 L(10000000,100)\n"
+    "                               - Ten comma-separated physical values:\n"
+    "                                 rx,ry,gx,gy,bx,by,wx,wy,Lmax,Lmin\n"
+    "                                 (chromaticity 0..1, luminance cd/m^2;\n"
+    "                                 integer fixed-point values are also\n"
+    "                                 accepted and passed through)\n"
+    "      --content-light <max>,<avg> : Content light level information SEI\n"
+    "                               (payload type 144), MaxCLL and MaxFALL in\n"
+    "                               cd/m^2, e.g. 1000,400 (aliases: --cll,\n"
+    "                               --content-light-level)\n"
+    "      --hdr10                 : Preset for HDR10: Rec.2020 mastering\n"
+    "                               display (1000 cd/m^2), CLL 1000/400 and\n"
+    "                               BT.2020/PQ/BT.2020nc VUI signalling.\n"
+    "                               Equivalent to the explicit options plus\n"
+    "                               --colorprim bt2020 --transfer smpte2084\n"
+    "                               --colormatrix bt2020nc\n"
     "\n"
     /* Word wrap to this width to stay under 80 characters (including ") *************/
     "Deprecated parameters: (might be removed at some point)\n"

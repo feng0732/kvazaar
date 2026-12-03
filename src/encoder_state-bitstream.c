@@ -699,6 +699,99 @@ static void sei_write_user_defined_unregistered(bitstream_t *stream, const uint8
   kvz_bitstream_align(stream);
 }
 
+/**
+ * \brief Write a mastering display colour volume SEI payload (type 137).
+ *
+ * The values are stored in the standard fixed-point units documented in
+ * kvz_hdr_metadata and written verbatim, so a receiver applying the
+ * 1/50000 chromaticity and 1/10000 cd/m^2 luminance scales recovers the
+ * intended physical values. The payload is exactly 24 bytes.
+ *
+ * The HEVC SEI syntax carries the three display primary pairs in the
+ * order green, blue, red on the wire (the convention also used by
+ * SMPTE ST 2086 and x265; receivers such as FFmpeg map wire indices
+ * {2,0,1} back to natural red, green, blue). The public
+ * kvz_hdr_metadata stores the pairs in natural red, green, blue order,
+ * so they are permuted here: wire[0] = green (struct[1]),
+ * wire[1] = blue (struct[2]), wire[2] = red (struct[0]).
+ */
+static void sei_write_mastering_display_colour_volume(bitstream_t * const stream,
+                                                     const kvz_hdr_metadata * const hdr)
+{
+  // Wire order G, B, R mapped from the public R, G, B array.
+  static const int wire_primary_index[3] = { 1, 2, 0 };
+  int i;
+
+  sei_write_payload_type(stream, SEI_PAYLOAD_TYPE_MASTERING_DISPLAY_COLOUR_VOLUME);
+  sei_write_payload_size(stream, 24);
+
+  for (i = 0; i < 3; ++i) {
+    const int p = wire_primary_index[i];
+    WRITE_U(stream, hdr->display_primaries_x[p], 16, "display_primaries_x");
+    WRITE_U(stream, hdr->display_primaries_y[p], 16, "display_primaries_y");
+  }
+  WRITE_U(stream, hdr->white_point_x, 16, "white_point_x");
+  WRITE_U(stream, hdr->white_point_y, 16, "white_point_y");
+  WRITE_U(stream, hdr->max_display_mastering_luminance, 32,
+          "max_display_mastering_luminance");
+  WRITE_U(stream, hdr->min_display_mastering_luminance, 32,
+          "min_display_mastering_luminance");
+
+  kvz_bitstream_align(stream);
+}
+
+/**
+ * \brief Write a content light level information SEI payload (type 144).
+ *
+ * Both fields are unsigned 16-bit integers in cd/m^2 and the payload is
+ * exactly 4 bytes.
+ */
+static void sei_write_content_light_level_info(bitstream_t * const stream,
+                                               const kvz_hdr_metadata * const hdr)
+{
+  sei_write_payload_type(stream, SEI_PAYLOAD_TYPE_CONTENT_LIGHT_LEVEL_INFO);
+  sei_write_payload_size(stream, 4);
+  WRITE_U(stream, hdr->max_content_light_level, 16, "max_content_light_level");
+  WRITE_U(stream, hdr->max_pic_average_light_level, 16,
+          "max_pic_average_light_level");
+  kvz_bitstream_align(stream);
+}
+
+/**
+ * \brief Write the configured HDR static metadata as one prefix SEI NAL.
+ *
+ * Both SEI messages (mastering display colour volume type 137 and content
+ * light level information type 144) are carried in the same SEI NAL unit
+ * when their presence flags are set. Does nothing when neither is
+ * configured, leaving the bitstream untouched.
+ *
+ * \param stream           bitstream to write the NAL into
+ * \param cfg              encoder configuration containing the HDR metadata
+ * \param long_start_code  use a 4-byte Annex-B start code (first NAL of an AU)
+ */
+void kvz_encoder_state_write_hdr_static_metadata_sei(bitstream_t * const stream,
+                                                      const kvz_config * const cfg,
+                                                      const int long_start_code)
+{
+  const kvz_hdr_metadata * const hdr = &cfg->hdr;
+
+  if (!hdr->mastering_display_present && !hdr->content_light_present) {
+    return;
+  }
+
+  kvz_nal_write(stream, KVZ_NAL_PREFIX_SEI_NUT, 0, long_start_code);
+
+  if (hdr->mastering_display_present) {
+    sei_write_mastering_display_colour_volume(stream, hdr);
+  }
+  if (hdr->content_light_present) {
+    sei_write_content_light_level_info(stream, hdr);
+  }
+
+  // spec:sei_rbsp() rbsp_trailing_bits
+  kvz_bitstream_add_rbsp_trailing_bits(stream);
+}
+
 static void encoder_state_write_bitstream_prefix_sei_version(encoder_state_t * const state)
 {
 #define STR_BUF_LEN 1000
@@ -1220,6 +1313,22 @@ static void encoder_state_write_bitstream_main(encoder_state_t * const state)
 
     // spec:sei_rbsp() rbsp_trailing_bits
     kvz_bitstream_add_rbsp_trailing_bits(stream);
+  }
+
+  // HDR static metadata (mastering display colour volume and content
+  // light level). Repeat the SEI at every random access point so that a
+  // receiver joining at an IRAP picture has the metadata. When no HDR
+  // metadata is configured the writer emits nothing and the stream is
+  // identical to the default one.
+  if (state->frame->is_irap) {
+    const bool hdr_configured =
+      encoder->cfg.hdr.mastering_display_present ||
+      encoder->cfg.hdr.content_light_present;
+    kvz_encoder_state_write_hdr_static_metadata_sei(
+      stream, &encoder->cfg, state->frame->first_nal);
+    if (hdr_configured) {
+      state->frame->first_nal = false;
+    }
   }
 
   encoder_state_write_bitstream_children(state);

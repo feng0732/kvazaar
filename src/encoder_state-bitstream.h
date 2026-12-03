@@ -39,7 +39,7 @@
  */
 
 #include "global.h" // IWYU pragma: keep
-
+#include "kvazaar.h"
 
 // Forward declare because including the header would lead  to a cyclic
 // dependency.
@@ -56,5 +56,8 @@ void kvz_encoder_state_write_bitstream_leaf(struct encoder_state_t * const state
 void kvz_encoder_state_worker_write_bitstream(void * opaque);
 void kvz_encoder_state_write_parameter_sets(struct bitstream_t *stream,
                                             struct encoder_state_t * const state);
+void kvz_encoder_state_write_hdr_static_metadata_sei(struct bitstream_t *stream,
+                                                     const kvz_config *cfg,
+                                                     int long_start_code);
 
 #endif // ENCODER_STATE_BITSTREAM_H_

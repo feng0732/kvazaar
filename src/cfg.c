@@ -36,7 +36,9 @@
 #endif
 #include "cfg.h"
 #include "gop.h"
+#include "sei.h"
 
+#include <ctype.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -217,6 +219,9 @@ int kvz_config_init(kvz_config *cfg)
   cfg->psy_rd = 0.0;
   cfg->psy_rdoq = 0.0;
   cfg->vaq_mode = KVZ_VAQ_CTU;
+
+  // No HDR static metadata SEI by default, keeping the bitstream unchanged.
+  memset(&cfg->hdr, 0, sizeof(cfg->hdr));
 
   return 1;
 }
@@ -478,6 +483,333 @@ static int parse_slice_specification(const char* const arg, int32_t * const nsli
   return 1;
 }
 
+/*
+ * Parse a mastering display colour volume specification into the coded
+ * integer representation used by the HEVC SEI (payload type 137).
+ *
+ * Two syntaxes are accepted:
+ *  - Tagged coded form (the same format as x265 --master-display):
+ *      R(rx,ry)G(gx,gy)B(bx,by)WP(wx,wy)L(max,min)
+ *    Chromaticity coordinates are in 1/50000 units and luminances in
+ *    1/10000 cd/m^2, i.e. exactly the SEI syntax values.
+ *  - A comma-separated positional list of ten values:
+ *      rx,ry,gx,gy,bx,by,wx,wy,lmax,lmin
+ *    The first eight values are chromaticities and the last two are
+ *    luminances. If any chromaticity is above 1.5 the values are assumed
+ *    to already use the coded fixed-point units; otherwise they are taken
+ *    as physical units (chromaticity 0..1, luminance in cd/m^2) and
+ *    converted to the standard fixed-point representation by nearest
+ *    rounding.
+ *
+ * Returns 1 on success and 0 if the string could not be parsed.
+ */
+static int parse_master_display_spec(const char * const arg,
+                                     kvz_hdr_metadata * const hdr)
+{
+  if (!arg || !*arg) return 0;
+
+  // Reset only the mastering-display fields so that a separate
+  // --content-light option keeps its settings.
+  hdr->mastering_display_present = 0;
+  memset(hdr->display_primaries_x, 0, sizeof(hdr->display_primaries_x));
+  memset(hdr->display_primaries_y, 0, sizeof(hdr->display_primaries_y));
+  hdr->white_point_x = 0;
+  hdr->white_point_y = 0;
+  hdr->max_display_mastering_luminance = 0;
+  hdr->min_display_mastering_luminance = 0;
+
+  if (strchr(arg, '(') != NULL) {
+    // Tagged coded form: R(rx,ry) G(gx,gy) B(bx,by) WP(wx,wy) L(max,min).
+    const char *p = arg;
+    int got_mask = 0;
+
+    while (*p) {
+      char tag[3] = { 0, 0, 0 };
+      int tag_len = 0;
+      while (*p && isalpha((unsigned char)*p) && tag_len < 2) {
+        tag[tag_len++] = (char)toupper((unsigned char)*p);
+        ++p;
+      }
+      if (tag_len == 0) {
+        ++p;
+        continue;
+      }
+
+      while (*p == ' ' || *p == '\t') ++p;
+      if (*p != '(') return 0;
+      ++p;
+
+      char *end = NULL;
+      long v1 = strtol(p, &end, 10);
+      if (end == p) return 0;
+      p = end;
+      while (*p == ' ' || *p == '\t') ++p;
+      if (*p != ',') return 0;
+      ++p;
+
+      long v2 = strtol(p, &end, 10);
+      if (end == p) return 0;
+      p = end;
+      while (*p == ' ' || *p == '\t') ++p;
+      if (*p != ')') return 0;
+      ++p;
+
+      int slot;
+      if (!strcmp(tag, "R")) {
+        slot = 0;
+        got_mask |= 1 << 0;
+      } else if (!strcmp(tag, "G")) {
+        slot = 1;
+        got_mask |= 1 << 1;
+      } else if (!strcmp(tag, "B")) {
+        slot = 2;
+        got_mask |= 1 << 2;
+      } else if (!strcmp(tag, "WP") || !strcmp(tag, "W")) {
+        slot = 3;
+        got_mask |= 1 << 3;
+      } else if (!strcmp(tag, "L")) {
+        slot = 4;
+        got_mask |= 1 << 4;
+      } else {
+        fprintf(stderr, "Input error: unknown master-display tag \"%s\" "
+                        "(expected R, G, B, WP or L)\n", tag);
+        return 0;
+      }
+
+      if (slot < 3) {
+        if (v1 < 0 || v1 > (long)KVZ_HDR_CHROMATICITY_MAX ||
+            v2 < 0 || v2 > (long)KVZ_HDR_CHROMATICITY_MAX) {
+          fprintf(stderr, "Input error: master-display chromaticity %ld,%ld "
+                          "out of range 0..%u (1/%u units)\n",
+                  v1, v2, KVZ_HDR_CHROMATICITY_MAX, KVZ_HDR_CHROMATICITY_SCALE);
+          return 0;
+        }
+        hdr->display_primaries_x[slot] = (uint16_t)v1;
+        hdr->display_primaries_y[slot] = (uint16_t)v2;
+      } else if (slot == 3) {
+        if (v1 < 0 || v1 > (long)KVZ_HDR_CHROMATICITY_MAX ||
+            v2 < 0 || v2 > (long)KVZ_HDR_CHROMATICITY_MAX) {
+          fprintf(stderr, "Input error: white point %ld,%ld out of range "
+                          "0..%u (1/%u units)\n",
+                  v1, v2, KVZ_HDR_CHROMATICITY_MAX, KVZ_HDR_CHROMATICITY_SCALE);
+          return 0;
+        }
+        hdr->white_point_x = (uint16_t)v1;
+        hdr->white_point_y = (uint16_t)v2;
+      } else {
+        if (v1 < 0 || v2 < 0) {
+          fprintf(stderr, "Input error: mastering luminance values must be "
+                          "non-negative (1/%u cd/m^2 units)\n",
+                  KVZ_HDR_LUMINANCE_SCALE);
+          return 0;
+        }
+        if (v1 > (long)UINT32_MAX || v2 > (long)UINT32_MAX) {
+          fprintf(stderr, "Input error: mastering luminance values must fit "
+                          "in u(32), i.e. at most %u in 1/%u cd/m^2 units\n",
+                  UINT32_MAX, KVZ_HDR_LUMINANCE_SCALE);
+          return 0;
+        }
+        hdr->max_display_mastering_luminance = (uint32_t)v1;
+        hdr->min_display_mastering_luminance = (uint32_t)v2;
+      }
+    }
+
+    // All five components (R, G, B, white point and luminance pair) are
+    // required for a complete mastering display volume.
+    if (got_mask != (1 << 5) - 1) {
+      fprintf(stderr, "Input error: --master-display must contain R(..) G(..) "
+                      "B(..) WP(..) and L(..) pairs\n");
+      return 0;
+    }
+
+    hdr->mastering_display_present = 1;
+    return 1;
+  }
+
+  // Positional comma-separated form.
+  char buf[512];
+  if (strlen(arg) >= sizeof(buf)) {
+    fprintf(stderr, "Input error: --master-display value is too long\n");
+    return 0;
+  }
+  strncpy(buf, arg, sizeof(buf) - 1);
+  buf[sizeof(buf) - 1] = '\0';
+
+  double v[10];
+  int n = 0;
+  char *saveptr = NULL;
+  char *tok = strtok_r(buf, ",", &saveptr);
+  while (tok != NULL && n < 10) {
+    char *end = NULL;
+    v[n] = strtod(tok, &end);
+    if (end == tok) {
+      fprintf(stderr, "Input error: could not parse \"%s\" as a number in "
+                      "--master-display\n", tok);
+      return 0;
+    }
+    ++n;
+    tok = strtok_r(NULL, ",", &saveptr);
+  }
+  if (n != 10 || tok != NULL) {
+    fprintf(stderr, "Input error: --master-display positional form requires "
+                    "exactly 10 comma-separated values: "
+                    "rx,ry,gx,gy,bx,by,wx,wy,lmax,lmin\n");
+    return 0;
+  }
+
+  // Distinguish physical units (chromaticity 0..1) from already coded
+  // fixed-point integers (typically thousands).
+  int coded_coords = 0;
+  for (int i = 0; i < 8; ++i) {
+    if (v[i] > 1.5 || v[i] < -0.0001) {
+      coded_coords = 1;
+      break;
+    }
+  }
+
+  if (coded_coords) {
+    for (int i = 0; i < 3; ++i) {
+      if (v[2 * i] < 0 || v[2 * i] > KVZ_HDR_CHROMATICITY_MAX ||
+          v[2 * i + 1] < 0 || v[2 * i + 1] > KVZ_HDR_CHROMATICITY_MAX) {
+        fprintf(stderr, "Input error: coded chromaticity out of range 0..%u\n",
+                KVZ_HDR_CHROMATICITY_MAX);
+        return 0;
+      }
+      hdr->display_primaries_x[i] = (uint16_t)lround(v[2 * i]);
+      hdr->display_primaries_y[i] = (uint16_t)lround(v[2 * i + 1]);
+    }
+    if (v[6] < 0 || v[6] > KVZ_HDR_CHROMATICITY_MAX ||
+        v[7] < 0 || v[7] > KVZ_HDR_CHROMATICITY_MAX) {
+      fprintf(stderr, "Input error: coded white point out of range 0..%u\n",
+              KVZ_HDR_CHROMATICITY_MAX);
+      return 0;
+    }
+    hdr->white_point_x = (uint16_t)lround(v[6]);
+    hdr->white_point_y = (uint16_t)lround(v[7]);
+    if (v[8] < 0 || v[9] < 0 ||
+        v[8] > (double)UINT32_MAX || v[9] > (double)UINT32_MAX) {
+      fprintf(stderr, "Input error: coded luminance out of u(32) range\n");
+      return 0;
+    }
+    hdr->max_display_mastering_luminance = (uint32_t)lround(v[8]);
+    hdr->min_display_mastering_luminance = (uint32_t)lround(v[9]);
+  } else {
+    for (int i = 0; i < 3; ++i) {
+      if (v[2 * i] < 0.0 || v[2 * i] > 1.0 ||
+          v[2 * i + 1] < 0.0 || v[2 * i + 1] > 1.0) {
+        fprintf(stderr, "Input error: chromaticity coordinates must be in "
+                        "0..1 in the physical-unit form\n");
+        return 0;
+      }
+      hdr->display_primaries_x[i] =
+        (uint16_t)lround(v[2 * i] * (double)KVZ_HDR_CHROMATICITY_SCALE);
+      hdr->display_primaries_y[i] =
+        (uint16_t)lround(v[2 * i + 1] * (double)KVZ_HDR_CHROMATICITY_SCALE);
+    }
+    if (v[6] < 0.0 || v[6] > 1.0 || v[7] < 0.0 || v[7] > 1.0) {
+      fprintf(stderr, "Input error: white point coordinates must be in 0..1 "
+                      "in the physical-unit form\n");
+      return 0;
+    }
+    hdr->white_point_x =
+      (uint16_t)lround(v[6] * (double)KVZ_HDR_CHROMATICITY_SCALE);
+    hdr->white_point_y =
+      (uint16_t)lround(v[7] * (double)KVZ_HDR_CHROMATICITY_SCALE);
+    if (v[8] < 0.0 || v[9] < 0.0) {
+      fprintf(stderr, "Input error: mastering luminances must be non-negative "
+                      "cd/m^2 values\n");
+      return 0;
+    }
+    if (v[8] * (double)KVZ_HDR_LUMINANCE_SCALE > (double)UINT32_MAX ||
+        v[9] * (double)KVZ_HDR_LUMINANCE_SCALE > (double)UINT32_MAX) {
+      fprintf(stderr, "Input error: mastering luminance exceeds the SEI u(32) "
+                      "range (max about %.1f cd/m^2)\n",
+              (double)UINT32_MAX / (double)KVZ_HDR_LUMINANCE_SCALE);
+      return 0;
+    }
+    hdr->max_display_mastering_luminance =
+      (uint32_t)lround(v[8] * (double)KVZ_HDR_LUMINANCE_SCALE);
+    hdr->min_display_mastering_luminance =
+      (uint32_t)lround(v[9] * (double)KVZ_HDR_LUMINANCE_SCALE);
+  }
+
+  hdr->mastering_display_present = 1;
+  return 1;
+}
+
+/*
+ * Parse a content light level specification "MaxCLL,MaxFALL" in cd/m^2
+ * (SEI payload type 144). A single value sets MaxCLL and leaves MaxFALL 0.
+ */
+static int parse_content_light_spec(const char * const arg,
+                                   kvz_hdr_metadata * const hdr)
+{
+  if (!arg || !*arg) return 0;
+
+  unsigned max_cll = 0;
+  unsigned max_fall = 0;
+  char trailing = 0;
+  int parsed = sscanf(arg, "%u,%u%c", &max_cll, &max_fall, &trailing);
+  if (parsed == 3) {
+    // Trailing garbage after the second number.
+    return 0;
+  } else if (parsed == 2) {
+    // Both values parsed.
+  } else if (parsed == 1) {
+    char extra = 0;
+    if (sscanf(arg, "%u%c", &max_cll, &extra) != 1) return 0;
+    max_fall = 0;
+  } else {
+    return 0;
+  }
+
+  if (max_cll > UINT16_MAX || max_fall > UINT16_MAX) {
+    fprintf(stderr, "Input error: content light levels must be in 0..65535 "
+                    "cd/m^2\n");
+    return 0;
+  }
+
+  hdr->max_content_light_level = (uint16_t)max_cll;
+  hdr->max_pic_average_light_level = (uint16_t)max_fall;
+  hdr->content_light_present = 1;
+  return 1;
+}
+
+/*
+ * Apply the common HDR10 static metadata preset: SMPTE ST 2086 /
+ * Rec. BT.2020 primaries with D65 white point, 1000 cd/m^2 maximum
+ * mastering luminance, 0.0001 cd/m^2 minimum and content light levels
+ * 1000/400 cd/m^2. The VUI colour description is set to BT.2020 /
+ * SMPTE ST 2084 (PQ) / BT.2020 non-constant luminance when the caller
+ * has not changed the defaults.
+ */
+static int apply_hdr10_preset(kvz_config * const cfg)
+{
+  kvz_hdr_metadata * const hdr = &cfg->hdr;
+
+  hdr->mastering_display_present = 1;
+  hdr->display_primaries_x[0] = 35400;  /* R x = 0.708 */
+  hdr->display_primaries_y[0] = 14600;  /* R y = 0.292 */
+  hdr->display_primaries_x[1] = 8500;   /* G x = 0.170 */
+  hdr->display_primaries_y[1] = 39850;  /* G y = 0.797 */
+  hdr->display_primaries_x[2] = 6550;    /* B x = 0.131 */
+  hdr->display_primaries_y[2] = 2300;    /* B y = 0.046 */
+  hdr->white_point_x = 15635;           /* D65 x = 0.3127 */
+  hdr->white_point_y = 16450;          /* D65 y = 0.3290 */
+  hdr->max_display_mastering_luminance = 1000u * KVZ_HDR_LUMINANCE_SCALE; /* 1000 cd/m^2 */
+  hdr->min_display_mastering_luminance = 1;                                /* 0.0001 cd/m^2 */
+
+  hdr->content_light_present = 1;
+  hdr->max_content_light_level = 1000;
+  hdr->max_pic_average_light_level = 400;
+
+  if (cfg->vui.colorprim == 2)   cfg->vui.colorprim = 9;  // BT.2020
+  if (cfg->vui.transfer == 2)    cfg->vui.transfer = 16; // SMPTE ST 2084 (PQ)
+  if (cfg->vui.colormatrix == 2) cfg->vui.colormatrix = 9; // BT.2020nc
+
+  return 1;
+}
+
 int kvz_config_parse(kvz_config *cfg, const char *name, const char *value)
 {
   static const char * const me_names[]          = { "hexbs", "tz", "full", "full8", "full16", "full32", "full64", "dia", NULL };
@@ -490,7 +822,8 @@ int kvz_config_parse(kvz_config *cfg, const char *name, const char *value)
                                                     "smpte240m", "film", "bt2020", NULL };
   static const char * const transfer_names[]    = { "", "bt709", "undef", "", "bt470m", "bt470bg", "smpte170m",
                                                     "smpte240m", "linear", "log100", "log316", "iec61966-2-4",
-                                                    "bt1361e", "iec61966-2-1", "bt2020-10", "bt2020-12", NULL };
+                                                    "bt1361e", "iec61966-2-1", "bt2020-10", "bt2020-12",
+                                                    "smpte2084", "smpte428", "arib-std-b67", NULL };
   static const char * const colormatrix_names[] = { "GBR", "bt709", "undef", "", "fcc", "bt470bg", "smpte170m",
                                                     "smpte240m", "YCgCo", "bt2020nc", "bt2020c", NULL };
   static const char * const mv_constraint_names[] = { "none", "frame", "tile", "frametile", "frametilemargin", NULL };
@@ -895,12 +1228,48 @@ int kvz_config_parse(kvz_config *cfg, const char *name, const char *value)
     return parse_enum(value, range_names, &cfg->vui.fullrange);
   else if OPT("colorprim")
     return parse_enum(value, colorprim_names, &cfg->vui.colorprim);
-  else if OPT("transfer")
-    return parse_enum(value, transfer_names, &cfg->vui.transfer);
+  else if OPT("transfer") {
+    // Short aliases for the HDR transfer characteristics whose numeric
+    // indices are fixed by the HEVC colour description syntax.
+    if (!strcmp(value, "pq") || !strcmp(value, "pq-10") ||
+        !strcmp(value, "smpte2084") || !strcmp(value, "st2084")) {
+      cfg->vui.transfer = 16; // SMPTE ST 2084 (Perceptual Quantizer)
+    } else if (!strcmp(value, "hlg") || !strcmp(value, "hlg-10") ||
+               !strcmp(value, "arib-std-b67") || !strcmp(value, "arib-b67") ||
+               !strcmp(value, "b67")) {
+      cfg->vui.transfer = 18; // ARIB STD-B67 (Hybrid Log-Gamma)
+    } else if (!strcmp(value, "smpte428") || !strcmp(value, "smpte428m")) {
+      cfg->vui.transfer = 17; // SMPTE ST 428-1
+    } else {
+      int8_t transfer = cfg->vui.transfer;
+      int result = parse_enum(value, transfer_names, &transfer);
+      cfg->vui.transfer = transfer;
+      if (!result) {
+        fprintf(stderr, "Input error: unknown --transfer \"%s\"\n", value);
+        return 0;
+      }
+    }
+  }
   else if OPT("colormatrix")
     return parse_enum(value, colormatrix_names, &cfg->vui.colormatrix);
   else if OPT("chromaloc")
     cfg->vui.chroma_loc = atoi(value);
+  else if OPT("master-display")
+    return parse_master_display_spec(value, &cfg->hdr);
+  else if OPT("mastering-display")
+    return parse_master_display_spec(value, &cfg->hdr);
+  else if OPT("hdr-master-display")
+    return parse_master_display_spec(value, &cfg->hdr);
+  else if OPT("content-light")
+    return parse_content_light_spec(value, &cfg->hdr);
+  else if OPT("content-light-level")
+    return parse_content_light_spec(value, &cfg->hdr);
+  else if OPT("cll")
+    return parse_content_light_spec(value, &cfg->hdr);
+  else if OPT("hdr-content-light")
+    return parse_content_light_spec(value, &cfg->hdr);
+  else if OPT("hdr10")
+    return apply_hdr10_preset(cfg);
   else if OPT("aud")
     cfg->aud_enable = atobool(value);
   else if OPT("cqmfile") {
@@ -1841,6 +2210,37 @@ int kvz_config_validate(const kvz_config *const cfg)
   if (cfg->vui.chroma_loc < 0 || cfg->vui.chroma_loc > 5) {
     fprintf(stderr, "Input error: --chromaloc parameter out of range [0..5]\n");
     error = 1;
+  }
+
+  // Validate HDR static metadata SEI values. The parser already converts
+  // and range-checks command line values; this also covers configurations
+  // set directly through the library struct.
+  if (cfg->hdr.mastering_display_present) {
+    for (int i = 0; i < 3; ++i) {
+      if (cfg->hdr.display_primaries_x[i] > KVZ_HDR_CHROMATICITY_MAX ||
+          cfg->hdr.display_primaries_y[i] > KVZ_HDR_CHROMATICITY_MAX) {
+        fprintf(stderr, "Input error: HDR display primary %d coordinate out "
+                        "of range 0..%u (1/%u units)\n",
+                i, KVZ_HDR_CHROMATICITY_MAX, KVZ_HDR_CHROMATICITY_SCALE);
+        error = 1;
+      }
+    }
+    if (cfg->hdr.white_point_x > KVZ_HDR_CHROMATICITY_MAX ||
+        cfg->hdr.white_point_y > KVZ_HDR_CHROMATICITY_MAX) {
+      fprintf(stderr, "Input error: HDR white point coordinate out of range "
+                      "0..%u (1/%u units)\n",
+              KVZ_HDR_CHROMATICITY_MAX, KVZ_HDR_CHROMATICITY_SCALE);
+      error = 1;
+    }
+    if (cfg->hdr.max_display_mastering_luminance <
+        cfg->hdr.min_display_mastering_luminance) {
+      fprintf(stderr, "Input error: HDR max mastering luminance (%u) is "
+                      "smaller than min (%u), both in 1/%u cd/m^2 units\n",
+              cfg->hdr.max_display_mastering_luminance,
+              cfg->hdr.min_display_mastering_luminance,
+              KVZ_HDR_LUMINANCE_SCALE);
+      error = 1;
+    }
   }
 
   if (cfg->owf < -1) {

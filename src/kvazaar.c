@@ -184,6 +184,12 @@ static int kvazaar_headers(kvz_encoder *enc,
 
   kvz_encoder_state_write_parameter_sets(&stream, &enc->states[enc->cur_state_num]);
 
+  // Include the configured HDR static metadata SEI in the header output as
+  // well, so library consumers that use encoder_headers() as the stream
+  // header carry the metadata even before the first encoded access unit.
+  kvz_encoder_state_write_hdr_static_metadata_sei(
+    &stream, &enc->control->cfg, 1);
+
   // Get stream length before taking chunks since that clears the stream.
   if (len_out) *len_out = kvz_bitstream_tell(&stream) / 8;
   if (data_out) *data_out = kvz_bitstream_take_chunks(&stream);

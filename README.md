@@ -54,8 +54,9 @@ Speed and compression quality can be selected with ```--preset```, or by setting
 
 [comment]: # "BEGIN KVAZAAR HELP MESSAGE"
 ```
-Kvazaar v2.3.2 2025-09-16
+Kvazaar 2.3.2-87bc64e [GNU 13.3.0] 2026-12-03
 Kvazaar license: 3-clause BSD
+Bit depths: 8 10 12
 Usage:
 kvazaar -i <input> --input-res <width>x<height> -o <output>
 
@@ -426,11 +427,39 @@ Video Usability Information:
                                    - undef, bt709, bt470m, bt470bg,
                                      smpte170m, smpte240m, linear, log100,
                                      log316, iec61966-2-4, bt1361e,
-                                     iec61966-2-1, bt2020-10, bt2020-12
+                                     iec61966-2-1, bt2020-10, bt2020-12,
+                                     smpte2084 (pq), smpte428,
+                                     arib-std-b67 (hlg)
       --colormatrix <string> : Specify color matrix setting [undef]
                                    - undef, bt709, fcc, bt470bg, smpte170m,
                                      smpte240m, GBR, YCgCo, bt2020nc, bt2020c
       --chromaloc <integer>  : Specify chroma sample location (0 to 5) [0]
+
+HDR static metadata (written as HEVC prefix SEI at every random
+access point; omitted unless configured):
+      --master-display <spec> : Mastering display colour volume SEI
+                               (payload type 137). Two syntaxes:
+                               - Tagged coded values (x265 style), with
+                                 chromaticity in 1/50000 and luminance in
+                                 1/10000 cd/m^2, e.g. Rec.2020 1000 nit:
+                                 R(35400,14600)G(8500,39850)
+                                 B(6550,2300)WP(15635,16450)
+                                 L(10000000,100)
+                               - Ten comma-separated physical values:
+                                 rx,ry,gx,gy,bx,by,wx,wy,Lmax,Lmin
+                                 (chromaticity 0..1, luminance cd/m^2;
+                                 integer fixed-point values are also
+                                 accepted and passed through)
+      --content-light <max>,<avg> : Content light level information SEI
+                               (payload type 144), MaxCLL and MaxFALL in
+                               cd/m^2, e.g. 1000,400 (aliases: --cll,
+                               --content-light-level)
+      --hdr10                 : Preset for HDR10: Rec.2020 mastering
+                               display (1000 cd/m^2), CLL 1000/400 and
+                               BT.2020/PQ/BT.2020nc VUI signalling.
+                               Equivalent to the explicit options plus
+                               --colorprim bt2020 --transfer smpte2084
+                               --colormatrix bt2020nc
 
 Deprecated parameters: (might be removed at some point)
   -w, --width <integer>       : Use --input-res.

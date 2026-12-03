@@ -1,0 +1,1 @@
+/usr/bin/cc -O3 -DNDEBUG "CMakeFiles/kvazaar-bin.dir/src/encmain.c.o" "CMakeFiles/kvazaar-bin.dir/src/cli.c.o" "CMakeFiles/kvazaar-bin.dir/src/yuv_io.c.o" -o /srv/fb2/feng0732/0361-kvazaar-6-b4269e63/src/kvazaar  -Wl,-rpath,/srv/fb2/feng0732/0361-kvazaar-6-b4269e63/build-shared: libkvazaar.so.7.6.0 -lm -lm 

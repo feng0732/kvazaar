@@ -1,0 +1,14 @@
+/srv/fb2/feng0732/0361-kvazaar-6-b4269e63/build-shared/CMakeFiles/kvazaar_objects.dir
+/srv/fb2/feng0732/0361-kvazaar-6-b4269e63/build-shared/CMakeFiles/kvazaar.dir
+/srv/fb2/feng0732/0361-kvazaar-6-b4269e63/build-shared/CMakeFiles/kvazaar-bin.dir
+/srv/fb2/feng0732/0361-kvazaar-6-b4269e63/build-shared/CMakeFiles/kvazaar_10bit.dir
+/srv/fb2/feng0732/0361-kvazaar-6-b4269e63/build-shared/CMakeFiles/kvazaar_12bit.dir
+/srv/fb2/feng0732/0361-kvazaar-6-b4269e63/build-shared/CMakeFiles/dist.dir
+/srv/fb2/feng0732/0361-kvazaar-6-b4269e63/build-shared/CMakeFiles/distcheck.dir
+/srv/fb2/feng0732/0361-kvazaar-6-b4269e63/build-shared/CMakeFiles/test.dir
+/srv/fb2/feng0732/0361-kvazaar-6-b4269e63/build-shared/CMakeFiles/edit_cache.dir
+/srv/fb2/feng0732/0361-kvazaar-6-b4269e63/build-shared/CMakeFiles/rebuild_cache.dir
+/srv/fb2/feng0732/0361-kvazaar-6-b4269e63/build-shared/CMakeFiles/list_install_components.dir
+/srv/fb2/feng0732/0361-kvazaar-6-b4269e63/build-shared/CMakeFiles/install.dir
+/srv/fb2/feng0732/0361-kvazaar-6-b4269e63/build-shared/CMakeFiles/install/local.dir
+/srv/fb2/feng0732/0361-kvazaar-6-b4269e63/build-shared/CMakeFiles/install/strip.dir

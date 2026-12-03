@@ -288,6 +288,47 @@ typedef struct kvz_gop_config {
 } kvz_gop_config;
 
 /**
+ * \brief HDR10 static metadata carried in HEVC SEI messages.
+ *
+ * The fields use the fixed-point units defined by ITU-T H.265 (HEVC)
+ * Annex D for the mastering display colour volume SEI (payload type
+ * 137) and the content light level information SEI (payload type
+ * 144):
+ *
+ *  - display_primaries_x/y and white_point_x/y are CIE 1931 chromaticity
+ *    coordinates in increments of 1/50000 (for example 0.708 is 35400).
+ *  - max/min_display_mastering_luminance are nominal mastering display
+ *    luminances in increments of 1/10000 cd/m^2 (for example 1000 cd/m^2
+ *    is 10000000).
+ *  - max_content_light_level and max_pic_average_light_level are integer
+ *    luminance values in cd/m^2.
+ *
+ * The three display primary pairs are stored in the natural red, green,
+ * blue order in this structure. The HEVC SEI syntax itself carries them
+ * in green, blue, red wire order and the encoder performs the permutation
+ * automatically, so standard receivers (e.g. FFmpeg/ffprobe) report the
+ * intended red, green and blue chromaticities. When a *_present flag is
+ * non-zero, the corresponding SEI message is written into a prefix SEI
+ * NAL unit at every random access point (IRAP picture), so the metadata
+ * is available to a receiver that starts decoding at an intra picture.
+ * When both flags are zero (the default), no HDR SEI is emitted and the
+ * bitstream is unchanged.
+ */
+typedef struct kvz_hdr_metadata {
+  uint8_t mastering_display_present; /*!< \brief Write the mastering display colour volume SEI (type 137). */
+  uint16_t display_primaries_x[3];   /*!< \brief Red, green and blue primary x chromaticities, 1/50000. */
+  uint16_t display_primaries_y[3];   /*!< \brief Red, green and blue primary y chromaticities, 1/50000. */
+  uint16_t white_point_x;            /*!< \brief White point x chromaticity, 1/50000. */
+  uint16_t white_point_y;            /*!< \brief White point y chromaticity, 1/50000. */
+  uint32_t max_display_mastering_luminance; /*!< \brief Maximum mastering luminance, 1/10000 cd/m^2. */
+  uint32_t min_display_mastering_luminance; /*!< \brief Minimum mastering luminance, 1/10000 cd/m^2. */
+
+  uint8_t content_light_present;     /*!< \brief Write the content light level information SEI (type 144). */
+  uint16_t max_content_light_level;  /*!< \brief Maximum content light level (MaxCLL), cd/m^2. */
+  uint16_t max_pic_average_light_level; /*!< \brief Maximum picture average light level (MaxFALL), cd/m^2. */
+} kvz_hdr_metadata;
+
+/**
  * \brief Struct which contains all configuration data
  *
  * Functions config_alloc, config_init and config_destroy must be used to
@@ -571,6 +612,10 @@ typedef struct kvz_config
   /** \brief Measurement of the variance adaptive quantization.
    *         See enum kvz_vaq_mode. */
   int8_t vaq_mode;
+
+  /** \brief HDR10 static metadata (mastering display colour volume and
+   *         content light level SEI). Disabled by default. */
+  kvz_hdr_metadata hdr;
 
 } kvz_config;
 

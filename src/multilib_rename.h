@@ -159,6 +159,7 @@
 #define kvz_encoder_state_worker_write_bitstream           KVZ_MULTILIB_NAME(kvz_encoder_state_worker_write_bitstream)
 #define kvz_encoder_state_write_bitstream                  KVZ_MULTILIB_NAME(kvz_encoder_state_write_bitstream)
 #define kvz_encoder_state_write_bitstream_slice_header     KVZ_MULTILIB_NAME(kvz_encoder_state_write_bitstream_slice_header)
+#define kvz_encoder_state_write_hdr_static_metadata_sei    KVZ_MULTILIB_NAME(kvz_encoder_state_write_hdr_static_metadata_sei)
 #define kvz_encoder_state_write_parameter_sets             KVZ_MULTILIB_NAME(kvz_encoder_state_write_parameter_sets)
 #define kvz_end_ml_intra_depth_const                       KVZ_MULTILIB_NAME(kvz_end_ml_intra_depth_const)
 #define kvz_entropy_bits                                   KVZ_MULTILIB_NAME(kvz_entropy_bits)

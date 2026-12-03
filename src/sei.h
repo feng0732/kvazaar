@@ -42,9 +42,19 @@
 #define SEI_PAYLOAD_TYPE_PIC_TIMING 1
 #define SEI_PAYLOAD_TYPE_USER_DATA_UNREGISTERED 5
 #define SEI_PAYLOAD_TYPE_DECODED_PICTURE_HASH 132
+#define SEI_PAYLOAD_TYPE_MASTERING_DISPLAY_COLOUR_VOLUME 137
+#define SEI_PAYLOAD_TYPE_CONTENT_LIGHT_LEVEL_INFO 144
 
 // Flag value used for length / value extension.
 #define FF_BYTE 0xFF
+
+// Fixed-point scaling of the HDR static metadata SEI syntax elements
+// (ITU-T H.265 Annex D). Chromaticity coordinates are in units of
+// 1/50000 and mastering display luminances in units of 1/10000 cd/m^2.
+#define KVZ_HDR_CHROMATICITY_SCALE 50000u
+#define KVZ_HDR_LUMINANCE_SCALE    10000u
+// Maximum legal value of a display chromaticity coordinate.
+#define KVZ_HDR_CHROMATICITY_MAX   50000u
 
 // UUID for the encoder info user defined unregistered message
 // random uuid_iso_iec_11578 generated with www.famkruithof.net/uuid/uuidgen
