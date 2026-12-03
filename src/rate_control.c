@@ -97,15 +97,35 @@ kvz_rc_data * kvz_get_rc_data(const encoder_control_t * const encoder) {
   data->intra_alpha = 6.7542000000000000;
   data->intra_beta = 1.7860000000000000;
   if(encoder->cfg.stats_file_prefix) {
-    char buff[128];
-    sprintf(buff, "%sbits.txt", encoder->cfg.stats_file_prefix);
-    data->bits_file = fopen(buff, "w");
-    sprintf(buff, "%sdist.txt", encoder->cfg.stats_file_prefix);
-    data->dist_file = fopen(buff, "w");
-    sprintf(buff, "%sqp.txt", encoder->cfg.stats_file_prefix);
-    data->qp_file = fopen(buff, "w");
-    sprintf(buff, "%slambda.txt", encoder->cfg.stats_file_prefix);
-    data->lambda_file = fopen(buff, "w");
+    struct { const char *suffix; FILE **file; } outputs[] = {
+      { "bits.txt",   &data->bits_file },
+      { "dist.txt",   &data->dist_file },
+      { "qp.txt",     &data->qp_file },
+      { "lambda.txt", &data->lambda_file },
+    };
+    bool open_failed = false;
+    for (unsigned i = 0; i < sizeof(outputs) / sizeof(outputs[0]); ++i) {
+      char buff[256];
+      int written = snprintf(buff, sizeof(buff), "%s%s",
+                             encoder->cfg.stats_file_prefix, outputs[i].suffix);
+      if (written < 0 || written >= (int)sizeof(buff)) {
+        fprintf(stderr, "Statistics file path is too long.\n");
+        open_failed = true;
+        break;
+      }
+      *outputs[i].file = fopen(buff, "w");
+      if (*outputs[i].file == NULL) {
+        fprintf(stderr, "Failed to open statistics file '%s'.\n", buff);
+        open_failed = true;
+        break;
+      }
+    }
+    if (open_failed) {
+      // Close any files opened before the failure and give up instead of
+      // dereferencing a NULL file handle while writing statistics.
+      kvz_free_rc_data(data);
+      return NULL;
+    }
   }
 
   data->smoothing_window = MIN_SMOOTHING_WINDOW;
@@ -129,6 +149,14 @@ void kvz_free_rc_data(kvz_rc_data *data) {
     if (data->c_para[i]) FREE_POINTER(data->c_para[i]);
     if (data->k_para[i]) FREE_POINTER(data->k_para[i]);
   }
+
+  // Per-CTU statistics output files. Any of them can be NULL if opening
+  // failed or if statistics output was not requested.
+  if (data->bits_file)   fclose(data->bits_file);
+  if (data->dist_file)   fclose(data->dist_file);
+  if (data->qp_file)     fclose(data->qp_file);
+  if (data->lambda_file) fclose(data->lambda_file);
+
   FREE_POINTER(data);
 }
 
@@ -824,6 +852,7 @@ static double qp_to_lambda(encoder_state_t* const state, int qp)
 
     ctu->adjust_lambda = state->lambda;
     ctu->adjust_qp = state->qp;
+    ctu->aq_adjusted = 1;
     //ctu->qp = state->qp;
     //ctu->lambda = state->lambda;
   }
@@ -908,13 +937,108 @@ static int calc_poc(encoder_state_t * const state) {
 }
 
 
+/**
+ * \brief Compute, cache and return the luma distortion of a coded CTU.
+ *
+ * Mean squared error between the source picture and the reconstruction at
+ * 8-bit sample scale, like the lambda. The R-lambda model
+ * (k = -bpp * lambda / distortion) needs both at the same scale. The value
+ * only depends on the source and the coded reconstruction, so it is available
+ * regardless of the rate control configuration. The result is stored in the
+ * CTU statistics and reused, since the reconstruction does not change.
+ */
+static double ctu_luma_distortion(encoder_state_t * const state,
+                                  int x_ctu, int y_ctu)
+{
+  lcu_stats_t *ctu = kvz_get_lcu_stats(state, x_ctu, y_ctu);
+  if (ctu->distortion_valid) {
+    return ctu->distortion;
+  }
+
+  int64_t ctu_distortion = 0;
+  for (int y = y_ctu * 64; y < MIN((y_ctu + 1) * 64, state->tile->frame->height); y++) {
+    for (int x = x_ctu * 64; x < MIN((x_ctu + 1) * 64, state->tile->frame->width); x++) {
+      int temp = (int)state->tile->frame->source->y[x + y * state->encoder_control->in.width] -
+        state->tile->frame->rec->y[x + y * state->encoder_control->in.width];
+      ctu_distortion += temp * temp;
+    }
+  }
+  ctu->distortion = (double)ctu_distortion / ctu->pixels /
+                    (double)(1 << (2 * (KVZ_BIT_DEPTH - 8)));
+  ctu->distortion_valid = 1;
+  return ctu->distortion;
+}
+
+/**
+ * \brief Write the per-CTU statistics of the picture just coded.
+ *
+ * The statistics describe the CTUs as they were finally coded and therefore
+ * only use values that the coding path recorded for every rate control mode,
+ * including rate control disabled:
+ *   - distortion: luma MSE between the source and the reconstruction,
+ *   - bits:       number of bits spent on coding the CTU,
+ *   - qp:         quantization parameter used for the CTU,
+ *   - lambda:     lambda used for the CTU.
+ * When variance adaptive quantization or CU-tree adjusts a CTU, the adjusted
+ * QP and lambda are reported; otherwise the values chosen before the adaptive
+ * QP offset are used. Both always correspond to the actual coding parameters.
+ *
+ * Writing statistics never changes the reconstruction or the bitstream.
+ */
+static void write_ctu_statistics(encoder_state_t * const state)
+{
+  const encoder_control_t * const encoder = state->encoder_control;
+  kvz_rc_data * const rc = state->frame->new_ratecontrol;
+  const int poc = calc_poc(state);
+
+  fprintf(rc->dist_file, "%d %d %d\n", poc,
+          encoder->in.width_in_lcu, encoder->in.height_in_lcu);
+  fprintf(rc->bits_file, "%d %d %d\n", poc,
+          encoder->in.width_in_lcu, encoder->in.height_in_lcu);
+  fprintf(rc->qp_file, "%d %d %d\n", poc,
+          encoder->in.width_in_lcu, encoder->in.height_in_lcu);
+  fprintf(rc->lambda_file, "%d %d %d\n", poc,
+          encoder->in.width_in_lcu, encoder->in.height_in_lcu);
+
+  for (int y_ctu = 0; y_ctu < encoder->in.height_in_lcu; y_ctu++) {
+    for (int x_ctu = 0; x_ctu < encoder->in.width_in_lcu; x_ctu++) {
+      lcu_stats_t *ctu = kvz_get_lcu_stats(state, x_ctu, y_ctu);
+      const int qp = ctu->aq_adjusted ? ctu->adjust_qp : ctu->qp;
+      const double lambda = ctu->aq_adjusted ? ctu->adjust_lambda : ctu->lambda;
+
+      fprintf(rc->dist_file, "%f ", ctu_luma_distortion(state, x_ctu, y_ctu));
+      fprintf(rc->bits_file, "%u ", ctu->bits);
+      fprintf(rc->qp_file, "%d ", qp);
+      fprintf(rc->lambda_file, "%f ", lambda);
+    }
+    fprintf(rc->dist_file, "\n");
+    fprintf(rc->bits_file, "\n");
+    fprintf(rc->qp_file, "\n");
+    fprintf(rc->lambda_file, "\n");
+  }
+}
+
 void kvz_update_after_picture(encoder_state_t * const state) {
+  const encoder_control_t * const encoder = state->encoder_control;
+  const bool statistics_enabled = encoder->cfg.stats_file_prefix != NULL;
+
+  // Per-CTU statistics are independent of the rate control algorithm and
+  // must work even when rate control is disabled. They are written before
+  // the rate control model update so that the two features stay decoupled.
+  if (statistics_enabled) {
+    write_ctu_statistics(state);
+  }
+
+  // The R-lambda (OBA) model update below relies on rate control state. It
+  // must not run when rate control is disabled or another algorithm is used,
+  // in which case the per-CTU statistics above are the only output.
+  if (encoder->cfg.rc_algorithm != KVZ_OBA) return;
+
   double total_distortion = 0;
   double lambda = 0;
-  int32_t pixels = (state->encoder_control->in.width * state->encoder_control->in.height);
+  int32_t pixels = (encoder->in.width * encoder->in.height);
   double pic_bpp = (double)state->frame->cur_frame_bits_coded / pixels;
 
-  const encoder_control_t * const encoder = state->encoder_control;
   const int layer = encoder->cfg.gop[state->frame->gop_offset].layer - (state->frame->is_irap ? 1 : 0);
 
   if (state->frame->is_irap && encoder->cfg.intra_bit_allocation) {
@@ -929,46 +1053,14 @@ void kvz_update_after_picture(encoder_state_t * const state) {
     pthread_mutex_unlock(&state->frame->new_ratecontrol->intra_lock);
   }
 
-  if (encoder->cfg.stats_file_prefix) {
-    int poc = calc_poc(state);
-    fprintf(state->frame->new_ratecontrol->dist_file, "%d %d %d\n", poc, encoder->in.width_in_lcu, encoder->in.height_in_lcu);
-    fprintf(state->frame->new_ratecontrol->bits_file, "%d %d %d\n", poc, encoder->in.width_in_lcu, encoder->in.height_in_lcu);
-    fprintf(state->frame->new_ratecontrol->qp_file, "%d %d %d\n", poc, encoder->in.width_in_lcu, encoder->in.height_in_lcu);
-    fprintf(state->frame->new_ratecontrol->lambda_file, "%d %d %d\n", poc, encoder->in.width_in_lcu, encoder->in.height_in_lcu);
-  }
-
   for(int y_ctu = 0; y_ctu < state->encoder_control->in.height_in_lcu; y_ctu++) {
     for (int x_ctu = 0; x_ctu < state->encoder_control->in.width_in_lcu; x_ctu++) {
-      int64_t ctu_distortion = 0;
       lcu_stats_t *ctu = kvz_get_lcu_stats(state, x_ctu, y_ctu);
-      for (int y = y_ctu * 64; y < MIN((y_ctu + 1) * 64, state->tile->frame->height); y++) {
-        for (int x = x_ctu * 64; x < MIN((x_ctu + 1) * 64, state->tile->frame->width); x++) {
-          int temp = (int)state->tile->frame->source->y[x + y * state->encoder_control->in.width] -
-            state->tile->frame->rec->y[x + y * state->encoder_control->in.width];
-          ctu_distortion += temp * temp;
-        }        
-      }
-      // MSE at 8-bit scale, like the lambda: the R-lambda model
-      // (k = -bpp * lambda / distortion) needs both at the same scale.
-      ctu->distortion = (double)ctu_distortion / ctu->pixels / (double)(1 << (2 * (KVZ_BIT_DEPTH - 8)));
+      ctu->distortion = ctu_luma_distortion(state, x_ctu, y_ctu);
       total_distortion += ctu->distortion;
       lambda += ctu->lambda / (state->encoder_control->in.width_in_lcu * state->encoder_control->in.height_in_lcu);
-      if(encoder->cfg.stats_file_prefix) {
-        fprintf(state->frame->new_ratecontrol->dist_file, "%f ", ctu->distortion);
-        fprintf(state->frame->new_ratecontrol->bits_file, "%d ", ctu->bits);
-        fprintf(state->frame->new_ratecontrol->qp_file, "%d ", ctu->adjust_qp ? ctu->adjust_qp : ctu->qp);
-        fprintf(state->frame->new_ratecontrol->lambda_file, "%f ", ctu->adjust_lambda ? ctu->adjust_lambda : ctu->lambda);
-      }
-    }
-    if (encoder->cfg.stats_file_prefix) {
-      fprintf(state->frame->new_ratecontrol->dist_file, "\n");
-      fprintf(state->frame->new_ratecontrol->bits_file, "\n");
-      fprintf(state->frame->new_ratecontrol->qp_file, "\n");
-      fprintf(state->frame->new_ratecontrol->lambda_file, "\n");
     }
   }
-
-  if(encoder->cfg.stats_file_prefix && encoder->cfg.rc_algorithm != KVZ_OBA) return;
 
   total_distortion /= (state->encoder_control->in.height_in_lcu * state->encoder_control->in.width_in_lcu);
   if (state->frame->is_irap) {
@@ -1593,5 +1685,6 @@ void kvz_set_lcu_lambda_and_qp(encoder_state_t * const state,
 
     lcu->adjust_lambda = state->lambda;
     lcu->adjust_qp = state->qp;
+    lcu->aq_adjusted = 1;
   }
 }

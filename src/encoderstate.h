@@ -84,10 +84,14 @@ typedef struct lcu_stats_t {
   //! \brief Rate control beta parameter
   double rc_beta;
   double distortion;
+  //! \brief Whether distortion was computed for the coded CTU this frame
+  uint8_t distortion_valid;
   int i_cost;
 
   int8_t qp;
   int8_t adjust_qp;
+  //! \brief Whether adjust_qp and adjust_lambda were set by adaptive QP
+  uint8_t aq_adjusted;
   uint8_t skipped;
 } lcu_stats_t;
 

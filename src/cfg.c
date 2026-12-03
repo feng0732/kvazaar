@@ -232,6 +232,7 @@ int kvz_config_destroy(kvz_config *cfg)
     FREE_POINTER(cfg->slice_addresses_in_ts);
     FREE_POINTER(cfg->optional_key);
     FREE_POINTER(cfg->fastrd_learning_outdir_fn);
+    FREE_POINTER(cfg->stats_file_prefix);
   }
   free(cfg);
 

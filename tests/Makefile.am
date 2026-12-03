@@ -1,5 +1,6 @@
 
 TESTS = $(check_PROGRAMS) \
+    test_ctu_stats.sh \
     test_external_symbols.sh \
     test_gop.sh \
     test_interlace.sh \
@@ -20,6 +21,7 @@ TESTS = $(check_PROGRAMS) \
     test_multilib.sh
 
 EXTRA_DIST = \
+    test_ctu_stats.sh \
     test_external_symbols.sh \
     test_gop.sh \
     test_interlace.sh \

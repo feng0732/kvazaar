@@ -744,8 +744,12 @@ encoder_control_t* kvz_encoder_control_init(const kvz_config *const cfg)
     memcpy(encoder->cfg.optional_key, cfg->optional_key, 16);
   }
 
+  // The rate control data also holds the per-CTU statistics output files,
+  // so it has to be allocated whenever statistics are requested, even when
+  // rate control itself is disabled.
   if ((encoder->cfg.target_bitrate > 0 && cfg->rc_algorithm != KVZ_NO_RC) ||
-      encoder->cfg.vbv_maxrate > 0)
+      encoder->cfg.vbv_maxrate > 0 ||
+      encoder->cfg.stats_file_prefix)
   {
     encoder->rc_data = kvz_get_rc_data(encoder);
     if (!encoder->rc_data) {
